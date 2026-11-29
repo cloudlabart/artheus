@@ -108,7 +108,7 @@ export function Header() {
                 return (
                   <button key={item.to}
                     onClick={() => go(pageKey as any)}
-                    className={"text-[15px] font-medium transition-colors relative pb-0.5 " + (isActive ? 'text-[#A9C5D9]' : 'text-[#C8D9E8] hover:text-[#F3F0EA]')}>
+                    className={"text-[17px] font-medium transition-colors relative pb-0.5 " + (isActive ? 'text-[#A9C5D9]' : 'text-[#C8D9E8] hover:text-[#F3F0EA]')}>
                     {item.label}
                     {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#A9C5D9] rounded-full" />}
                   </button>
@@ -118,7 +118,7 @@ export function Header() {
               if (item.label === 'artheus ON') {
                 return (
                   <Link key={item.to} to={item.to}
-                    className="text-[15px] font-black italic transition-colors hover:opacity-80"
+                    className="text-[17px] font-black italic transition-colors hover:opacity-80"
                     style={{ fontFamily: "'Syne', 'DM Sans', sans-serif", color: '#F3F0EA', letterSpacing: '-0.02em' }}>
                     artheus ON
                   </Link>
@@ -126,7 +126,7 @@ export function Header() {
               }
               return (
                 <Link key={item.to} to={item.to}
-                  className={"text-[15px] font-medium transition-colors " + (item.highlight ? 'text-[#A9C5D9] hover:text-[#F3F0EA]' : 'text-[#C8D9E8] hover:text-[#F3F0EA]')}>
+                  className={"text-[17px] font-medium transition-colors " + (item.highlight ? 'text-[#A9C5D9] hover:text-[#F3F0EA]' : 'text-[#C8D9E8] hover:text-[#F3F0EA]')}>
                   {item.label}
                 </Link>
               );
@@ -254,7 +254,7 @@ export function Header() {
                   return (
                     <button key={item.to}
                       onClick={() => { go(pageKey as any); setMobileMenuOpen(false); }}
-                      className={"text-base font-medium transition-colors py-3 border-b border-[#F3F0EA]/10 text-left " + (isActive ? 'text-[#A9C5D9]' : 'text-[#C8D9E8] hover:text-[#F3F0EA]')}>
+                      className={"text-lg font-medium transition-colors py-3 border-b border-[#F3F0EA]/10 text-left " + (isActive ? 'text-[#A9C5D9]' : 'text-[#C8D9E8] hover:text-[#F3F0EA]')}>
                       {item.label}
                     </button>
                   );
@@ -262,7 +262,7 @@ export function Header() {
                 if (item.label === 'artheus ON') {
                   return (
                     <Link key={item.to} to={item.to} onClick={() => setMobileMenuOpen(false)}
-                      className="text-base font-black italic transition-colors py-3 border-b border-[#F3F0EA]/10"
+                      className="text-lg font-black italic transition-colors py-3 border-b border-[#F3F0EA]/10"
                       style={{ fontFamily: "'Syne', 'DM Sans', sans-serif", color: '#F3F0EA', letterSpacing: '-0.02em' }}>
                       artheus ON
                     </Link>
@@ -270,7 +270,7 @@ export function Header() {
                 }
                 return (
                 <Link key={item.to} to={item.to} onClick={() => setMobileMenuOpen(false)}
-                  className={`text-base font-medium transition-colors py-3 border-b border-[#F3F0EA]/10 ${item.highlight ? 'text-[#A9C5D9]' : 'text-[#C8D9E8] hover:text-[#F3F0EA]'}`}>
+                  className={`text-lg font-medium transition-colors py-3 border-b border-[#F3F0EA]/10 ${item.highlight ? 'text-[#A9C5D9]' : 'text-[#C8D9E8] hover:text-[#F3F0EA]'}`}>
                   {item.label}
                 </Link>
                 );
@@ -314,7 +314,7 @@ export function Header() {
                 </div>
               ) : (
                 <Link to="/login" onClick={() => setMobileMenuOpen(false)}
-                  className="mt-4 px-6 py-3 rounded-full bg-[#F3F0EA] text-[#132B3F] text-center text-sm font-semibold hover:bg-white transition-all">
+                  className="mt-4 px-6 py-3 rounded-full bg-[#F3F0EA] text-[#132B3F] text-center text-base font-semibold hover:bg-white transition-all">
                   로그인
                 </Link>
               )}

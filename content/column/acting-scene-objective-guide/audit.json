@@ -4,12 +4,12 @@
   "threshold": 80,
   "passed": true,
   "stats": {
-    "chars": 2776,
+    "chars": 2837,
     "h2": 9,
     "lists": 4,
     "tables": 2,
     "faq": 4,
-    "external_links": 17,
+    "external_links": 16,
     "statistics": 4
   },
   "failures": [
@@ -156,7 +156,7 @@
       "pass": true,
       "weight": 5,
       "severity": "normal",
-      "message": "본문 2776자 (목표 2800자의 80% 이상)",
+      "message": "본문 2837자 (목표 2800자의 80% 이상)",
       "fix": ""
     },
     {
@@ -204,7 +204,7 @@
       "pass": true,
       "weight": 5,
       "severity": "critical",
-      "message": "외부 출처 링크 17개 (2개 이상, 공신력 있는 1차 출처)",
+      "message": "외부 출처 링크 16개 (2개 이상, 공신력 있는 1차 출처)",
       "fix": ""
     },
     {

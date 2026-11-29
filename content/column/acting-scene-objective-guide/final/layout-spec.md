@@ -1,6 +1,6 @@
 # 레이아웃·서식 명세 — 연기 장면 목표 찾는 법: 인물이 원하는 걸 읽는 3가지 질문
 
-- 브랜드: artheus · 분량 2776자 · 읽는 시간 약 6분
+- 브랜드: artheus · 분량 2837자 · 읽는 시간 약 6분
 - 최종 디자인: `final/page.html` (데스크톱 1100px 이상에서 오른쪽 고정 목차, 모바일에서 접는 목차)
 - CMS 본문용: `final/fragment.html` (scoped CSS 포함) · 네이버용: `naver/naver_copy.html`
 

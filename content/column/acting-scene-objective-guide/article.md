@@ -55,10 +55,10 @@ howto_steps: [마지막 장면부터 읽고 인물이 얻었는지 잃었는지 
 대본을 받으면 아래 3가지만 순서대로 물어보세요. 처음엔 이것만으로 충분해요.
 
 1. **"장면이 끝날 때 내 인물은 원하는 걸 얻었나, 잃었나?"** — 마지막 대사와 지문부터 읽어요. 결과를 알면 인물이 무엇을 위해 싸웠는지가 보여요.
-2. **"나는 상대가 ___하게 만들고 싶다."** — 빈칸을 상대의 행동으로 채워요. 우타 하겐도 배우가 던져야 할 [9가지 질문](https://www.backstage.com/magazine/article/the-definitive-guide-to-uta-hagens-acting-technique-68922/) 가운데 "나는 무엇을 원하는가?"를 중심에 두었어요.
+2. **"나는 상대가 ___하게 만들고 싶다."** — 빈칸을 상대의 행동으로 채워요. 우타 하겐도 배우가 던져야 할 [9가지 질문](https://actorsconservatorycorner.com/uta-hagen-technique-a-breakdown-for-the-actor/) 가운데 "나는 무엇을 원하는가?"를 중심에 두었어요.
 3. **"무엇이 나를 막고 있지?"** — 상대의 거절, 상황, 아니면 내 안의 두려움이요. 막는 게 없으면 장면이 그냥 흘러가 버려요.
 
-[StageMilk의 목표 찾기 가이드](https://www.stagemilk.com/?p=39964)도 목표는 단순하고 직접적일수록 좋다고 해요. 멋진 해석을 찾기보다 "이 사람 지금 뭘 하려는 거지?"에 솔직하게 답하는 게 먼저예요.
+[Actors Conservatory Corner의 가이드](https://actorsconservatorycorner.com/uta-hagens-6-questions-an-actors-detailed-guide/)도 목표는 단순하고 직접적일수록 좋다고 해요. 멋진 해석을 찾기보다 "이 사람 지금 뭘 하려는 거지?"에 솔직하게 답하는 게 먼저예요.
 
 ## 예시 장면: 연극영화과 합격 소식을 꺼내는 저녁
 
@@ -84,7 +84,7 @@ howto_steps: [마지막 장면부터 읽고 인물이 얻었는지 잃었는지 
 
 ## 목표를 잘못 잡았는지 어떻게 알까?
 
-좋은 목표는 상대를 향하고, 지금 당장 해볼 수 있고, 상대 반응으로 성공했는지 알 수 있어요. 하겐이 목표를 명사가 아닌 능동형 동사로 쓰라고 했다는 점도 [Backstage 기사](https://www.backstage.com/magazine/article/objectively-speaking-28632/)에 소개돼 있어요. 학생들이 자주 쓰는 목표를 이렇게 고쳐 보세요.
+좋은 목표는 상대를 향하고, 지금 당장 해볼 수 있고, 상대 반응으로 성공했는지 알 수 있어요. 하겐이 목표를 명사가 아닌 능동형 동사로 쓰라고 했다는 점도 [Actors Conservatory Corner의 하겐 가이드](https://actorsconservatorycorner.com/uta-hagens-6-questions-an-actors-detailed-guide/)에 정리돼 있어요. 학생들이 자주 쓰는 목표를 이렇게 고쳐 보세요.
 
 | 이렇게 쓰면 막혀요 | 왜? | 이렇게 바꿔 보세요 |
 |---|---|---|
@@ -98,7 +98,7 @@ howto_steps: [마지막 장면부터 읽고 인물이 얻었는지 잃었는지 
 
 - **감정을 목표로 잡기** — 울어야 하는 장면일수록 "울기"가 아니라 "붙잡기"를 목표로 잡으세요.
 - **대사를 그대로 목표로 옮기기** — "가지 마"라는 대사가 꼭 "붙잡기"는 아니에요. 상대를 시험하는 말일 수도 있어요.
-- **갈등을 피하기** — 캐스팅 디렉터 마이클 셔틀레프는 배우들이 장면 속 갈등을 매끄럽게 다듬어 장면을 밋밋하게 만든다고 지적했다고 [San Diego Reader 칼럼](https://sandiegoreader.com/news/2013/jul/28/classical-what-are-you-fighting/)은 소개해요. 상대와 부딪힐수록 장면은 살아나요.
+- **갈등을 피하기** — 캐스팅 디렉터 마이클 셔틀레프는 배우들이 장면 속 갈등을 매끄럽게 다듬어 장면을 밋밋하게 만든다고 지적했는데, [Casting Frontier의 셔틀레프 팁](https://castingfrontier.com/blog/9-audition-tips-from-michael-shurtleff/)에서도 이 원칙을 확인할 수 있어요. 상대와 부딪힐수록 장면은 살아나요.
 
 ## 자주 묻는 질문
 
@@ -134,7 +134,6 @@ howto_steps: [마지막 장면부터 읽고 인물이 얻었는지 잃었는지 
 
 ## 참고 자료
 - [Wikipedia · An Actor Prepares](https://en.wikipedia.org/wiki/An_Actor_Prepares)
-- [Backstage · The Definitive Guide to Uta Hagen's Acting Technique](https://www.backstage.com/magazine/article/the-definitive-guide-to-uta-hagens-acting-technique-68922/)
-- [Backstage · Objectively Speaking](https://www.backstage.com/magazine/article/objectively-speaking-28632/)
-- [StageMilk · How to Find Your Character's Objective](https://www.stagemilk.com/?p=39964)
-- [San Diego Reader · What Are You Fighting For?](https://sandiegoreader.com/news/2013/jul/28/classical-what-are-you-fighting/)
+- [Actors Conservatory Corner · Uta Hagen Technique: A Breakdown for the Actor](https://actorsconservatorycorner.com/uta-hagen-technique-a-breakdown-for-the-actor/)
+- [Actors Conservatory Corner · Uta Hagen's 6 Questions: An Actor's Detailed Guide](https://actorsconservatorycorner.com/uta-hagens-6-questions-an-actors-detailed-guide/)
+- [Casting Frontier · 9 Audition Tips from Michael Shurtleff](https://castingfrontier.com/blog/9-audition-tips-from-michael-shurtleff/)
