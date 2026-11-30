@@ -1,15 +1,98 @@
 {
-  "date": "2026-11-23",
+  "date": "2026-11-30",
   "public": true,
   "gsc": false,
   "gsc_compare": false,
   "links_checked": true,
-  "published": 0,
-  "drafts": 1,
+  "published": 2,
+  "drafts": 0,
   "column_totals": null,
-  "refresh_candidates": [],
-  "columns": [],
-  "broken_links": [],
+  "refresh_candidates": [
+    "theater-studies-understanding-human-life",
+    "acting-scene-objective-guide"
+  ],
+  "columns": [
+    {
+      "slug": "theater-studies-understanding-human-life",
+      "title": "연극학과는 왜 인간을 공부하는 학과인가 (2026)",
+      "url": "https://www.c-art.co.kr/column/theater-studies-understanding-human-life/",
+      "updated": "2026-11-27",
+      "age_days": 3,
+      "lint": 98,
+      "performance": null,
+      "missing_queries": [],
+      "reasons": [
+        "깨진 링크 404: https://en.wikipedia.org/wiki/Poetics_(Aristotle",
+        "깨진 링크 error: TimeoutError: https://www.yes24.com/Product/Search?query=9788993818994",
+        "깨진 링크 403: https://namu.wiki/w/%EC%97%B0%EA%B7%B9%ED%95%99%EA%B3%BC"
+      ],
+      "priority": 45
+    },
+    {
+      "slug": "acting-scene-objective-guide",
+      "title": "연기 장면 목표 찾는 법: 인물이 원하는 걸 읽는 3가지 질문",
+      "url": "https://www.c-art.co.kr/column/acting-scene-objective-guide/",
+      "updated": "2026-11-27",
+      "age_days": 3,
+      "lint": 98,
+      "performance": null,
+      "missing_queries": [],
+      "reasons": [
+        "깨진 링크 error: RemoteDisconnected: https://actorsconservatorycorner.com/uta-hagen-technique-a-breakdown-f",
+        "깨진 링크 error: RemoteDisconnected: https://actorsconservatorycorner.com/uta-hagens-6-questions-an-actors-",
+        "깨진 링크 403: https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470228482.html"
+      ],
+      "priority": 45
+    }
+  ],
+  "broken_links": [
+    {
+      "url": "https://en.wikipedia.org/wiki/Poetics_(Aristotle",
+      "status": 404,
+      "columns": [
+        "theater-studies-understanding-human-life",
+        "theater-studies-understanding-human-life"
+      ]
+    },
+    {
+      "url": "https://www.yes24.com/Product/Search?query=9788993818994",
+      "status": "error: TimeoutError",
+      "columns": [
+        "theater-studies-understanding-human-life"
+      ]
+    },
+    {
+      "url": "https://namu.wiki/w/%EC%97%B0%EA%B7%B9%ED%95%99%EA%B3%BC",
+      "status": 403,
+      "columns": [
+        "theater-studies-understanding-human-life"
+      ]
+    },
+    {
+      "url": "https://actorsconservatorycorner.com/uta-hagen-technique-a-breakdown-for-the-actor/",
+      "status": "error: RemoteDisconnected",
+      "columns": [
+        "acting-scene-objective-guide",
+        "acting-scene-objective-guide"
+      ]
+    },
+    {
+      "url": "https://actorsconservatorycorner.com/uta-hagens-6-questions-an-actors-detailed-guide/",
+      "status": "error: RemoteDisconnected",
+      "columns": [
+        "acting-scene-objective-guide",
+        "acting-scene-objective-guide",
+        "acting-scene-objective-guide"
+      ]
+    },
+    {
+      "url": "https://gov.wiley.com/WileyCDA/WileyTitle/productCd-0470228482.html",
+      "status": 403,
+      "columns": [
+        "acting-scene-objective-guide"
+      ]
+    }
+  ],
   "site_issues": [],
   "new_topics": []
 }
