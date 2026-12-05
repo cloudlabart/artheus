@@ -44,20 +44,35 @@ export function cardHtml(c) {
 /* ── 검사: 게시 전 마지막 문 ── */
 const BANNED = /(합격\s*보장|무조건|100\s*%|최고의|최고\s*학원|1위|유일한|단기간에|할인|이벤트\s*마감|저장해\s*두|DM\s*(으로|주세요))/;
 const SECRET = /(sk-[A-Za-z0-9_-]{20,}|EAA[A-Za-z0-9]{40,}|IG[A-Za-z0-9]{60,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN)/;
-export function validatePost(post) {
+// 카드 칸별 최대 글자 수 — 한 장에 한 문장(표현 체계). 길면 다른 내용이 섞였을 가능성
+const MAX = { head: 40, sub: 80, art: 16, series: 24, no: 6, credit: 40 };
+// 링크는 아터스 사이트만 (다른 주소로 내용을 내보내는 길을 막음)
+const LINK = /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|io|ai|me|xyz|kr|co|org|link|ly)\b)/i;
+const OWN = /(https?:\/\/)?(www\.)?c-art\.co\.kr(\/[\w\-./]*)?/gi;
+export function validatePost(post, secretValues = []) {
   const errs = [];
+  const hasSecret = (t) => SECRET.test(t) || secretValues.some((v) => v && t.includes(v));
   if (!post || typeof post.caption !== 'string' || !post.caption.trim()) errs.push('캡션이 없습니다');
   else {
     if (post.caption.length > 2200) errs.push('캡션이 2,200자를 넘습니다');
     if ((post.caption.match(/#\S+/g) || []).length > 5) errs.push('해시태그는 5개까지');
     if (BANNED.test(post.caption)) errs.push(`금지 표현: ${post.caption.match(BANNED)[0]}`);
-    if (SECRET.test(post.caption)) errs.push('키처럼 보이는 값');
+    if (hasSecret(post.caption)) errs.push('키처럼 보이는 값');
+    if (LINK.test(post.caption.replace(OWN, ''))) errs.push('아터스 사이트 밖 링크');
   }
   if (!Array.isArray(post?.cards) || post.cards.length < 1 || post.cards.length > 10) errs.push('카드는 1–10장');
-  for (const c of post?.cards || []) {
+  for (const c of Array.isArray(post?.cards) ? post.cards : []) {
+    if (!c || typeof c !== 'object') { errs.push('카드 형식'); continue; }
     if (!['B', 'D'].includes(c.combo)) errs.push(`조합 ${c.combo}: 사진이 필요한 조합은 아직 자동 게시하지 않습니다(B·D만)`);
-    const text = [c.head, c.sub, c.art, c.series].join(' ');
-    if (BANNED.test(text)) errs.push(`카드 금지 표현: ${text.match(BANNED)[0]}`);
+    for (const [k, v] of Object.entries(c)) {
+      if (k === 'combo') continue;
+      if (!(k in MAX)) { errs.push(`카드에 모르는 칸: ${k}`); continue; }
+      const t = String(v ?? '');
+      if (t.length > MAX[k]) errs.push(`카드 ${k}가 ${MAX[k]}자를 넘습니다`);
+      if (BANNED.test(t)) errs.push(`카드 금지 표현: ${t.match(BANNED)[0]}`);
+      if (hasSecret(t)) errs.push('카드에 키처럼 보이는 값');
+      if (LINK.test(t)) errs.push('카드에 링크');
+    }
   }
   return errs;
 }

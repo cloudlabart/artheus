@@ -287,7 +287,9 @@ try {
       const dir = path.join(outbox, name); const pj = path.join(dir, 'post.json');
       if (!/^[\w.-]+$/.test(name) || social.posted(name) || !fs.existsSync(pj) || !fs.lstatSync(pj).isFile()) continue;
       let post; try { post = JSON.parse(fs.readFileSync(pj, 'utf8')); } catch { log(`게시물 ${name}: post.json 을 읽지 못함`); continue; }
-      const errs = validatePost(post);
+      let secretValues = []; // 스튜디오 설정의 실제 키 값과도 대조
+      try { const walk = (o) => Object.values(o || {}).flatMap((v) => (v && typeof v === 'object' ? walk(v) : [String(v)])); secretValues = walk(JSON.parse(fs.readFileSync(path.join(root, '.studio', 'config', 'integrations.json'), 'utf8'))).filter((v) => v.length >= 16); } catch {}
+      const errs = validatePost(post, secretValues);
       if (errs.length) { log(`게시물 ${name} 건너뜀: ${errs.join(' / ')}`); social.save({ key: name, day: today, ok: false, error: errs.join(' / ') }); continue; }
       try {
         const files = await renderPost(dir, post);
