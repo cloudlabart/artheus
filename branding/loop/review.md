@@ -3,7 +3,7 @@
 당신은 이번 루프에서 **검토하는 쪽**입니다. 만드는 쪽이 방금 한 작업을 보고, 작은 문제는 직접 고치고, 판정을 남깁니다.
 
 ## 1. 보기
-- `branding/loop/last-run.md`(만든 쪽 보고), `git diff` 와 `git status`로 이번 루프에서 바뀐 파일 전부
+- `branding/loop/last-run.md`(만든 쪽 보고), `.loop-data/diff.txt`(이번 루프에서 바뀐 파일 전부 — 루프가 미리 만들어 둠)
 - 기준: `branding/brand-brief.md`(0장 철학, 5장 표시광고 규칙), `content/style/voice.md`, `tools/studio/brand-visual.md`, `CLAUDE.md` 디자인 규칙, `branding/reviews/`의 최근 사용자 평가
 
 ## 2. 확인할 것
@@ -16,7 +16,7 @@
 
 ## 3. 하기
 - 작은 문제(문구, 출처 표시, 오탈자, 규칙 위반 한두 줄)는 직접 고칩니다.
-- 큰 문제는 고치지 말고 되돌릴 파일을 적습니다. 금지 경로 변경은 `git checkout -- <파일>`이 아니라 판정 BLOCK으로 남깁니다(실행 단계가 처리).
+- 큰 문제는 고치지 말고 되돌릴 파일을 적고 판정 BLOCK으로 남깁니다(지킴이가 처리). 명령은 실행하지 않습니다.
 - `branding/loop/last-run.md` 끝에 붙입니다:
   ```
   ## 검토 — <이름>

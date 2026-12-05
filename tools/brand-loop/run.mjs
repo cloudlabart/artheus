@@ -105,9 +105,10 @@ const editIn = (ps) => ps.flatMap((p) => { const g = /\.\w+$/.test(p) ? `./${p}`
 const PY = 'python3';
 // 읽기는 작업 폴더 안만(Read 규칙은 Glob·Grep 에도 적용), 웹은 검색만(WebFetch 없음 — 읽은 내용을 URL로 내보내는 길을 막음)
 const CLAUDE_TOOLS = {
-  make: ['Read(./**)', 'Glob', 'Grep', 'Skill', 'TodoWrite', 'WebSearch', 'Task', 'Agent', ...editIn(ALLOWED), 'Bash(npm run build)',
+  // 빌드는 에이전트가 아니라 지킴이가 커밋된 것만으로 돌림
+  make: ['Read(./**)', 'Glob', 'Grep', 'Skill', 'TodoWrite', 'WebSearch', 'Task', 'Agent', ...editIn(ALLOWED),
     `Bash(${PY} tools/geo-seo/scripts/seo_lint.py:*)`, `Bash(${PY} tools/geo-seo/scripts/build_site.py --preview:*)`, `Bash(${PY} tools/geo-seo/scripts/publish.py naver:*)`],
-  review: ['Read(./**)', 'Glob', 'Grep', 'TodoWrite', ...editIn(ALLOWED), 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(npm run build)'],
+  review: ['Read(./**)', 'Glob', 'Grep', 'TodoWrite', ...editIn(ALLOWED)], // 변경 내역은 .loop-data/diff.txt 로 미리 만들어 줌(git 명령 없음)
 };
 // 키·로그인·운영 데이터가 있는 곳은 명시적으로 막음(허용 목록 밖 읽기는 어차피 거부되지만 한 번 더)
 const CLAUDE_DENY = ['~/.ssh/**', '~/.codex/**', '~/.claude/**', '~/.aws/**', '~/.config/**', '~/Library/**', '~/.npmrc', '~/.gitconfig',
@@ -170,12 +171,23 @@ if st(meta) == 'published' and st(bm) != 'published':
   // 일반 파일만 (심볼릭 링크 120000·하위 모듈 160000 은 빼기)
   const odd = git(['ls-files', '-s', '--', ...add]).stdout.split('\n').filter((l) => /^(120000|160000) /.test(l)).map((l) => l.split('\t')[1]);
   if (odd.length) { git(['rm', '-q', '--cached', '--', ...odd]); note(`링크·하위 모듈은 올리지 않습니다: ${odd.slice(0, 10).join(', ')}`); }
+  // 키가 섞였으면 아무것도 올리지 않음: 알려진 키 모양 + 스튜디오 설정에 들어 있는 실제 값
+  let cfgVals = [];
+  try { const walk = (o) => Object.values(o || {}).flatMap((v) => (v && typeof v === 'object' ? walk(v) : [String(v)])); cfgVals = walk(JSON.parse(fs.readFileSync(path.join(root, '.studio', 'config', 'integrations.json'), 'utf8'))).filter((v) => v.length >= 16); } catch {}
+  const staged = git(['diff', '--cached', '-U0']).stdout;
+  const SECRET_RE = /(sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{10,}|EAA[A-Za-z0-9]{40,}|IG[A-Za-z0-9]{60,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY)/;
+  if (SECRET_RE.test(staged) || cfgVals.some((v) => staged.includes(v))) {
+    git(['reset', '-q']); note('키처럼 보이는 값이 섞여 있어 이번 루프 변경을 하나도 올리지 않았습니다. 로그를 확인하세요.');
+    git(['add', '--', 'branding/loop/last-run.md']);
+    if (SECRET_RE.test(git(['diff', '--cached']).stdout) || cfgVals.some((v) => git(['diff', '--cached']).stdout.includes(v))) git(['reset', '-q']);
+  }
   const committed = git(['diff', '--cached', '--quiet']).status !== 0;
   if (committed) must(git(['commit', '-q', '-m', `브랜드 루프 ${today} (만든 쪽: ${maker})`]), '커밋');
   git(['reset', '-q', '--hard']); git(['clean', '-fdxq', '-e', 'node_modules']); // 커밋하지 않은 변경·무시 파일까지 버림 → 빌드는 커밋된 것만으로
 
   if (committed && !blocked) {
-    const b = spawnSync('npm', ['run', 'build'], { cwd: WT, encoding: 'utf8' });
+    // vite build 는 src 를 변환만 하고 실행하지 않음. 설정 파일은 커밋 전 상태 그대로(허용 경로 밖이라). 환경 변수도 최소로
+    const b = spawnSync('npm', ['run', 'build'], { cwd: WT, encoding: 'utf8', env: Object.fromEntries(ENV_KEEP.filter((k) => process.env[k]).map((k) => [k, process.env[k]])) });
     if (b.status !== 0) {
       const added = git(['diff', '--name-only', '--diff-filter=A', 'HEAD~1', 'HEAD', '--', 'src', 'public/images/gen']).stdout.split('\n').filter(Boolean);
       if (added.length) git(['rm', '-q', '--', ...added]);
@@ -208,6 +220,10 @@ try {
   collectReviews(slug, pr);
   try { await collectChannels(root, path.join(WT, '.loop-data'), LOGS); log('채널 현황을 읽었습니다(.loop-data/channels.md).'); } catch (e) { log(`채널 현황 읽기 실패: ${e.message}`); }
   runAgent(maker, 'make', reviewer);
+  git(['add', '-A', '-N', '--', '.']); // 새 파일도 diff 에 보이게(내용은 아직 올리지 않음)
+  fs.mkdirSync(path.join(WT, '.loop-data'), { recursive: true });
+  fs.writeFileSync(path.join(WT, '.loop-data', 'diff.txt'), `# 이번 루프 변경 (git status)\n${git(['status', '--short']).stdout}\n# 내용 (git diff)\n${git(['diff', base, '--', '.', ':!.loop-data']).stdout}`);
+  git(['reset', '-q']);
   runAgent(reviewer, 'review', maker);
   const committed = guard(maker, base);
 

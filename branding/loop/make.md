@@ -20,7 +20,7 @@
 
 ## 4. 하기
 - 작업 폴더: `branding/tasks/<YYYY-MM>-<주제>/` (`_template/README.md` 복사). 산출물은 그 안에.
-- 사이트에 반영할 때만 `src/`·`public/images/gen/`을 고칩니다. CLAUDE.md 디자인 규칙, 모바일 390px, `npm run build` 통과.
+- 사이트에 반영할 때만 `src/`·`public/images/gen/`을 고칩니다. CLAUDE.md 디자인 규칙, 모바일 390px. 빌드는 루프가 끝에 확인합니다(실패하면 사이트 변경은 빠짐).
 - 칼럼은 `.claude/skills/content-pipeline` 절차, **`status: draft`만**. 발행하지 않습니다.
 - 모든 글은 `voice.md` 말투, 모든 결과물은 철학(공간·만남·시간 → 변화) 중 무엇을 보여 주는지 한 줄로 적습니다.
 
