@@ -34,7 +34,9 @@ const logFile = path.join(LOGS, `${today}.log`);
 const log = (m) => { const line = `[${new Date().toLocaleTimeString('sv-SE')}] ${m}`; console.log(line); fs.appendFileSync(logFile, line + '\n'); };
 
 // 훅·fsmonitor 끄고 실행 (작업 폴더의 git 설정을 에이전트가 바꿔도 실행되지 않게)
-const git = (a, cwd = WT) => spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...a], { cwd, encoding: 'utf8' });
+// 외부 diff·textconv·전역 속성 파일도 끔 (에이전트가 작업 폴더에 둔 .gitattributes 등이 명령을 실행하지 못하게)
+const HARDEN = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'diff.external=', '-c', 'core.attributesFile=/dev/null', '-c', 'core.sshCommand=ssh'];
+const git = (a, cwd = WT) => spawnSync('git', [...HARDEN, ...(a[0] === 'diff' ? ['diff', '--no-ext-diff', '--no-textconv', ...a.slice(1)] : a)], { cwd, encoding: 'utf8' });
 const must = (r, what) => { if (r.status !== 0) throw new Error(`${what} 실패: ${(r.stderr || r.stdout || '').trim().slice(-500)}`); return r.stdout.trim(); };
 const has = (bin) => spawnSync(bin, ['--version'], { encoding: 'utf8' }).status === 0;
 
@@ -220,11 +222,13 @@ try {
   collectReviews(slug, pr);
   try { await collectChannels(root, path.join(WT, '.loop-data'), LOGS); log('채널 현황을 읽었습니다(.loop-data/channels.md).'); } catch (e) { log(`채널 현황 읽기 실패: ${e.message}`); }
   runAgent(maker, 'make', reviewer);
+  checkWorktree();
   git(['add', '-A', '-N', '--', '.']); // 새 파일도 diff 에 보이게(내용은 아직 올리지 않음)
   fs.mkdirSync(path.join(WT, '.loop-data'), { recursive: true });
   fs.writeFileSync(path.join(WT, '.loop-data', 'diff.txt'), `# 이번 루프 변경 (git status)\n${git(['status', '--short']).stdout}\n# 내용 (git diff)\n${git(['diff', base, '--', '.', ':!.loop-data']).stdout}`);
   git(['reset', '-q']);
   runAgent(reviewer, 'review', maker);
+  checkWorktree();
   const committed = guard(maker, base);
 
   if (committed && !flag('--no-push')) {
