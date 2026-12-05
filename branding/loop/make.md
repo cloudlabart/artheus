@@ -7,6 +7,8 @@
 2. `branding/reviews/` — **사용자 평가. 가장 최근 것이 최우선.** `pr-comments.md`는 PR 댓글(사용자 평가)을 모은 것입니다.
 3. `branding/brand-brief.md`(특히 0장 철학), `branding/strategy.md`, `branding/HANDOFF.md`, `branding/loop/last-run.md`(지난 루프 결과와 검토 의견)
 4. `content/style/voice.md`, `tools/studio/brand-visual.md`, `content/reports/latest.json`(있으면)
+5. `branding/plan.md` — 브랜딩 기본 계획(층·순서·담당). 스프린트는 이 순서를 따릅니다.
+6. `.loop-data/channels.md` — 인스타·유튜브·네이버·카카오 채널 현황(루프가 매번 읽어 옴). **숫자는 판단 근거로만, 저장소 파일에 옮겨 적지 않습니다.**
 
 ## 2. 평가 반영
 - 지난 루프 뒤에 새 사용자 평가가 있으면 먼저 `strategy.md`의 우선순위·스프린트를 고치고, 정해진 것은 "결정 기록"과 `brand-brief.md`에 옮깁니다.

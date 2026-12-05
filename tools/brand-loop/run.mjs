@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectChannels } from './channels.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
@@ -102,19 +103,25 @@ function collectReviews(slug, pr) {
 /* ── 3. 에이전트 실행 ── */
 const editIn = (ps) => ps.flatMap((p) => { const g = /\.\w+$/.test(p) ? `./${p}` : `./${p}/**`; return [`Edit(${g})`, `Write(${g})`, `MultiEdit(${g})`]; });
 const PY = 'python3';
+// 읽기는 작업 폴더 안만(Read 규칙은 Glob·Grep 에도 적용), 웹은 검색만(WebFetch 없음 — 읽은 내용을 URL로 내보내는 길을 막음)
 const CLAUDE_TOOLS = {
-  make: ['Read', 'Glob', 'Grep', 'Skill', 'TodoWrite', 'WebSearch', 'WebFetch', 'Task', 'Agent', ...editIn(ALLOWED), 'Bash(npm run build)',
+  make: ['Read(./**)', 'Glob', 'Grep', 'Skill', 'TodoWrite', 'WebSearch', 'Task', 'Agent', ...editIn(ALLOWED), 'Bash(npm run build)',
     `Bash(${PY} tools/geo-seo/scripts/seo_lint.py:*)`, `Bash(${PY} tools/geo-seo/scripts/build_site.py --preview:*)`, `Bash(${PY} tools/geo-seo/scripts/publish.py naver:*)`],
-  review: ['Read', 'Glob', 'Grep', 'TodoWrite', ...editIn(ALLOWED), 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(npm run build)'],
+  review: ['Read(./**)', 'Glob', 'Grep', 'TodoWrite', ...editIn(ALLOWED), 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(npm run build)'],
 };
+// 키·로그인·운영 데이터가 있는 곳은 명시적으로 막음(허용 목록 밖 읽기는 어차피 거부되지만 한 번 더)
+const CLAUDE_DENY = ['~/.ssh/**', '~/.codex/**', '~/.claude/**', '~/.aws/**', '~/.config/**', '~/Library/**', '~/.npmrc', '~/.gitconfig',
+  '../config/**', '../backup/**', '../*.json', '../../server/data/**', '../../.env*'].map((p) => `Read(${p})`);
+// 에이전트에 넘기는 환경 변수는 실행·로그인에 필요한 것만
+const ENV_KEEP = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LC_ALL', 'TERM', 'TMPDIR'];
 function runAgent(engine, role, other) {
   const name = engine === 'claude' ? 'Claude Code' : 'Codex';
   const prompt = `branding/loop/${role}.md 를 읽고 그대로 수행하세요. 당신의 이름: ${name}. ${role === 'make' ? '이번 검토자' : '만든 쪽'}: ${other === 'claude' ? 'Claude Code' : 'Codex'}. 오늘: ${today}.`;
   const a = engine === 'claude'
-    ? ['-p', '--permission-mode', 'default', '--allowedTools', CLAUDE_TOOLS[role].join(','), '--max-turns', role === 'make' ? '150' : '60']
-    : ['exec', '-c', 'sandbox_mode="workspace-write"', '-c', 'sandbox_workspace_write.network_access=false', '-c', 'approval_policy="never"',
-      ...(role === 'make' ? ['-c', 'web_search="live"'] : []), '--', '-'];
-  const env = { ...process.env }; delete env.CLAUDECODE; // Claude Code 안에서 실행해도 부를 수 있게
+    ? ['-p', '--permission-mode', 'default', '--allowedTools', CLAUDE_TOOLS[role].join(','), '--disallowedTools', CLAUDE_DENY.join(','), '--max-turns', role === 'make' ? '150' : '60']
+    // Codex 샌드박스는 읽기를 막지 못해서 네트워크·웹 검색을 모두 끔(읽은 것을 내보낼 길이 없게). 조사는 Claude 쪽이 맡음
+    : ['exec', '-c', 'sandbox_mode="workspace-write"', '-c', 'sandbox_workspace_write.network_access=false', '-c', 'approval_policy="never"', '-c', 'web_search="disabled"', '--', '-'];
+  const env = Object.fromEntries(ENV_KEEP.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
   log(`${role === 'make' ? '만들기' : '검토'} 시작: ${name}`);
   const r = spawnSync(engine, a, { cwd: WT, input: prompt, encoding: 'utf8', env, timeout: 60 * 60 * 1000, maxBuffer: 64 * 1024 * 1024 });
   fs.appendFileSync(logFile, `\n----- ${name} ${role} -----\n${r.stdout || ''}\n${r.stderr || ''}\n`);
@@ -123,8 +130,15 @@ function runAgent(engine, role, other) {
 }
 
 const pending = []; const note0 = (m) => pending.push(m);
+// 작업 폴더의 .git 이 원래 저장소를 가리키는지 (바꿔치기 방지)
+function checkWorktree() {
+  const want = `gitdir: ${path.join(root, '.git', 'worktrees', path.basename(WT))}`;
+  const st = fs.lstatSync(path.join(WT, '.git'));
+  if (!st.isFile() || fs.readFileSync(path.join(WT, '.git'), 'utf8').trim() !== want) throw new Error('작업 폴더의 .git 이 바뀌었습니다. 중단합니다(.studio/brand-loop 을 지우고 다시 실행).');
+}
 /* ── 4. 지킴이: 발행 금지 · 허용 경로만 커밋 · 나머지 버림 · 빌드 확인 ── */
 function guard(maker, base) {
+  checkWorktree();
   // 에이전트가 직접 커밋했어도 모두 작업 변경으로 되돌려 아래 검사를 받게 함
   if (must(git(['rev-parse', 'HEAD']), 'HEAD') !== base) { git(['reset', '-q', '--soft', base]); git(['reset', '-q']); note0('에이전트가 만든 커밋은 풀어서 다시 검사했습니다.'); }
   const lastRun = path.join(WT, 'branding', 'loop', 'last-run.md');
@@ -134,21 +148,31 @@ function guard(maker, base) {
   for (const m of pending.splice(0)) note(m);
   const blocked = /판정:\s*BLOCK/.test(fs.readFileSync(lastRun, 'utf8'));
 
+  // 발행 여부는 칼럼 빌드와 같은 파서(tools/geo-seo/scripts/lib/mdkit.py, 원래 저장소의 것)로 판단
+  const DRAFT_PY = `import sys; sys.path.insert(0, sys.argv[2]); import mdkit
+st = lambda m: str(m.get('status', '')).strip().strip('"\\'').lower()
+meta, body = mdkit.load_article(sys.argv[1]); bm, _ = mdkit.parse_frontmatter(sys.stdin.read())
+if st(meta) == 'published' and st(bm) != 'published':
+    meta['status'] = 'draft'; open(sys.argv[1], 'w', encoding='utf-8').write(mdkit.dump_frontmatter(meta) + body); print('reverted')`;
   for (const f of git(['ls-files', '-m', '-o', '--exclude-standard', '--', 'content/column']).stdout.split('\n').filter((x) => /\/article\.md$/.test(x))) {
-    const abs = path.join(WT, f); if (!fs.existsSync(abs)) continue;
-    const now = fs.readFileSync(abs, 'utf8'); const before = git(['show', `${base}:${f}`]).stdout || '';
-    if (/^status:\s*published/m.test(now) && !/^status:\s*published/m.test(before)) { fs.writeFileSync(abs, now.replace(/^status:\s*published/m, 'status: draft')); note(`${f} 를 draft 로 되돌림(발행은 사용자만).`); }
+    const abs = path.join(WT, f); if (!fs.existsSync(abs) || !fs.lstatSync(abs).isFile()) continue;
+    const r = spawnSync('python3', ['-I', '-c', DRAFT_PY, abs, path.join(root, 'tools', 'geo-seo', 'scripts', 'lib')], { input: git(['show', `${base}:${f}`]).stdout || '', encoding: 'utf8' });
+    if (r.status !== 0) { fs.rmSync(abs, { force: true }); note(`${f} 를 읽지 못해 이번 변경에서 뺐습니다.`); }
+    else if (r.stdout.includes('reverted')) note(`${f} 를 draft 로 되돌림(발행은 사용자만).`);
   }
   const outside = git(['status', '--porcelain', '-uall']).stdout.split('\n').filter(Boolean).map((l) => l.slice(3).split(' -> ').pop())
-    .filter((f) => !ALLOWED.some((p) => f === p || f.startsWith(p + '/')));
+    .filter((f) => !f.startsWith('.loop-data/') && !ALLOWED.some((p) => f === p || f.startsWith(p + '/')));
   if (outside.length) note(`허용 경로 밖 변경은 버렸습니다: ${outside.slice(0, 10).join(', ')}${outside.length > 10 ? ' …' : ''}`);
   if (blocked) note('검토 판정 BLOCK — 이번 루프는 보고서만 남깁니다.');
 
   const add = blocked ? ['branding/loop/last-run.md', 'branding/reviews'] : ALLOWED;
   for (const p of add) if (fs.existsSync(path.join(WT, p))) git(['add', '-A', '--', p]);
+  // 일반 파일만 (심볼릭 링크 120000·하위 모듈 160000 은 빼기)
+  const odd = git(['ls-files', '-s', '--', ...add]).stdout.split('\n').filter((l) => /^(120000|160000) /.test(l)).map((l) => l.split('\t')[1]);
+  if (odd.length) { git(['rm', '-q', '--cached', '--', ...odd]); note(`링크·하위 모듈은 올리지 않습니다: ${odd.slice(0, 10).join(', ')}`); }
   const committed = git(['diff', '--cached', '--quiet']).status !== 0;
   if (committed) must(git(['commit', '-q', '-m', `브랜드 루프 ${today} (만든 쪽: ${maker})`]), '커밋');
-  git(['reset', '-q', '--hard']); git(['clean', '-fdq']); // 커밋하지 않은 변경(허용 밖) 버림 → 빌드는 커밋된 것만으로
+  git(['reset', '-q', '--hard']); git(['clean', '-fdxq', '-e', 'node_modules']); // 커밋하지 않은 변경·무시 파일까지 버림 → 빌드는 커밋된 것만으로
 
   if (committed && !blocked) {
     const b = spawnSync('npm', ['run', 'build'], { cwd: WT, encoding: 'utf8' });
@@ -182,11 +206,13 @@ try {
   const base = prepare();
   const slug = repoSlug(); const pr = openPr(slug);
   collectReviews(slug, pr);
+  try { await collectChannels(root, path.join(WT, '.loop-data'), LOGS); log('채널 현황을 읽었습니다(.loop-data/channels.md).'); } catch (e) { log(`채널 현황 읽기 실패: ${e.message}`); }
   runAgent(maker, 'make', reviewer);
   runAgent(reviewer, 'review', maker);
   const committed = guard(maker, base);
 
   if (committed && !flag('--no-push')) {
+    checkWorktree();
     const p = git(['push', '-q', 'origin', `HEAD:refs/heads/${BRANCH}`]);
     log(p.status === 0 ? `올렸습니다: ${BRANCH}` : `올리기 실패(이 Mac의 git 로그인 확인): ${p.stderr.trim()}`);
     if (p.status === 0 && !pr && slug && has('gh')) {
