@@ -2,12 +2,14 @@
 
 Codex와 Claude Code가 아터스 브랜딩 세부 작업을 나눠 하고 서로 넘기는 곳입니다.
 
-## 자동으로 돌아가는 방식 — 브랜드 성장 루프
-1. `.github/workflows/brand-loop.yml`이 **월·목 오전 9:17** 에 돕니다(Actions 탭에서 바로 실행도 가능).
+## 자동으로 돌아가는 방식 — 브랜드 성장 루프 (이 Mac에서)
+API 키를 따로 쓰지 않습니다. 이 Mac에 로그인된 **Claude Code(`claude`)와 Codex(`codex`)가 역할을 나눠** 돕니다.
+1. 처음 한 번: 터미널에서 프로젝트 폴더로 가서 `npm run brand-loop -- --install` → **월·목 오전 9:17** 자동 실행 등록(Mac이 잠들어 있었으면 깨어난 뒤). 해제는 `--uninstall`. 바로 한 번 돌리려면 `npm run brand-loop`.
 2. 주마다 번갈아 한쪽이 **만들고**(`loop/make.md`), 다른 쪽이 **검토합니다**(`loop/review.md`). `strategy.md` 스프린트의 다음 작업 하나를 끝내고 전략·작업판·보고서(`loop/last-run.md`)를 고칩니다.
-3. 결과는 `brand-loop` 브랜치에 쌓이고 PR 하나("브랜드 성장 루프")로 보입니다. **사용자는 그 PR에 댓글로 평가**하고, 좋으면 병합합니다. 다음 루프는 평가부터 읽고 방향을 고칩니다.
-4. 지킴이: 허용 경로(`branding/`, `content/column/`·`audits/`·`plan.md`, `src/`, `public/images/gen/`) 밖 변경은 올라가지 않고, 칼럼 발행·외부 게시는 하지 않으며, 빌드가 깨지면 사이트 변경을 뺍니다. 검토 판정이 BLOCK이면 보고서만 올립니다.
-5. 필요한 GitHub Secret: `CLAUDE_CODE_OAUTH_TOKEN`(이미 칼럼 현행화에 쓰는 것) + `OPENAI_API_KEY`(Codex). 하나만 있으면 그쪽이 두 역할을 다 합니다.
+3. 작업은 따로 떼어 둔 작업 폴더(`.studio/brand-loop`, 브랜치 `brand-loop`)에서 해서, 지금 열어 둔 파일이나 스튜디오 작업과 섞이지 않습니다.
+4. 결과는 GitHub의 `brand-loop` 브랜치로 올라가고 PR 하나("브랜드 성장 루프")로 보입니다(`gh`가 설치·로그인돼 있으면 PR도 자동으로 만듭니다). **평가는 그 PR에 댓글로**, 좋으면 병합. 다음 루프는 평가부터 읽습니다.
+5. 지킴이: 허용 경로(`branding/`, `content/column/`·`audits/`·`plan.md`, `src/`, `public/images/gen/`) 밖 변경은 버리고, 칼럼 발행은 초안으로 되돌리고, 빌드가 깨지면 사이트 변경을 뺍니다. 검토 판정이 BLOCK이면 보고서만 남깁니다. 외부 게시는 하지 않습니다.
+6. 기록: `.studio/brand-loop-logs/<날짜>.log`. 둘 중 하나만 설치돼 있으면 그쪽이 두 역할을 다 합니다.
 
 ## 폴더
 | 파일·폴더 | 하는 일 |

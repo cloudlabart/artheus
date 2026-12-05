@@ -32,7 +32,7 @@
 - 인스타: 프로페셔널 계정 + 페이스북 페이지 → Meta 개발자 앱 장기 토큰(60일) + 비즈니스 계정 ID
 
 ## 브랜드 성장 루프 (자동)
-Claude Code와 Codex가 월·목마다 `branding/strategy.md`의 다음 작업을 번갈아 만들고 검토해 PR "브랜드 성장 루프"에 쌓습니다. 평가는 그 PR에 댓글로, 반영은 병합으로. 자세한 내용은 `branding/README.md`. GitHub Secret `OPENAI_API_KEY`(Codex)가 필요합니다.
+이 Mac에 로그인된 Claude Code와 Codex가 월·목마다 `branding/strategy.md`의 다음 작업을 번갈아 만들고 검토해 PR "브랜드 성장 루프"에 쌓습니다(API 키 불필요). 처음 한 번 `npm run brand-loop -- --install`. 평가는 그 PR에 댓글로, 반영은 병합으로. 자세한 내용은 `branding/README.md`.
 
 ## Codex(GPT)로 작업하기
 작업실의 모델 선택에서 **GPT (Codex)** 를 고르면 그 요청을 Codex가 처리합니다(페이지·칼럼 탭). 처음 한 번 터미널에서 `npm install -g @openai/codex` → `codex login`. Codex용 안내는 `AGENTS.md`, 브랜딩 공동 작업실은 `branding/`.

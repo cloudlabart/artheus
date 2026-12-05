@@ -1,0 +1,200 @@
+#!/usr/bin/env node
+/**
+ * 아터스 브랜드 성장 루프 — 이 Mac에 로그인된 Claude Code(`claude`)와 Codex(`codex`)가 번갈아 만들고 검토한다.
+ * API 키를 따로 쓰지 않고 각자의 로그인(구독)으로 돈다.
+ *
+ *   npm run brand-loop                       한 번 실행 (주마다 만드는 쪽이 바뀜)
+ *   npm run brand-loop -- --maker codex      만드는 쪽 지정 (claude|codex)
+ *   npm run brand-loop -- --no-push          GitHub에 올리지 않고 이 Mac에만
+ *   npm run brand-loop -- --install          macOS: 월·목 09:17 자동 실행 등록 (--uninstall 로 해제)
+ *
+ * 작업은 별도 작업 폴더(.studio/brand-loop, git worktree, 브랜치 brand-loop)에서 해서 지금 작업 중인 파일을 건드리지 않는다.
+ * 지침: branding/loop/make.md · review.md. 결과는 허용 경로만 커밋하고 나머지 변경은 버린다. 발행·외부 게시는 하지 않는다.
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..', '..');
+const BRANCH = 'brand-loop';
+const WT = path.join(root, '.studio', 'brand-loop');
+const LOGS = path.join(root, '.studio', 'brand-loop-logs');
+const ALLOWED = ['branding', 'content/column', 'content/audits', 'content/plan.md', 'src', 'public/images/gen'];
+const args = process.argv.slice(2);
+const flag = (n) => args.includes(n);
+const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
+const today = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD (로컬 시간)
+
+fs.mkdirSync(LOGS, { recursive: true });
+const logFile = path.join(LOGS, `${today}.log`);
+const log = (m) => { const line = `[${new Date().toLocaleTimeString('sv-SE')}] ${m}`; console.log(line); fs.appendFileSync(logFile, line + '\n'); };
+
+// 훅·fsmonitor 끄고 실행 (작업 폴더의 git 설정을 에이전트가 바꿔도 실행되지 않게)
+const git = (a, cwd = WT) => spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', ...a], { cwd, encoding: 'utf8' });
+const must = (r, what) => { if (r.status !== 0) throw new Error(`${what} 실패: ${(r.stderr || r.stdout || '').trim().slice(-500)}`); return r.stdout.trim(); };
+const has = (bin) => spawnSync(bin, ['--version'], { encoding: 'utf8' }).status === 0;
+
+/* ── macOS 자동 실행 등록 ── */
+const LABEL = 'kr.artheus.brand-loop';
+const plist = path.join(os.homedir(), 'Library', 'LaunchAgents', `${LABEL}.plist`);
+if (flag('--install') || flag('--uninstall')) {
+  if (process.platform !== 'darwin') { console.error('자동 실행 등록은 macOS에서만 됩니다.'); process.exit(1); }
+  spawnSync('launchctl', ['bootout', `gui/${process.getuid()}`, plist]);
+  if (flag('--uninstall')) { fs.rmSync(plist, { force: true }); console.log('자동 실행을 해제했습니다.'); process.exit(0); }
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const when = [1, 4].map((d) => `<dict><key>Weekday</key><integer>${d}</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>17</integer></dict>`).join('');
+  fs.mkdirSync(path.dirname(plist), { recursive: true });
+  fs.writeFileSync(plist, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>${LABEL}</string>
+<key>ProgramArguments</key><array><string>${esc(process.execPath)}</string><string>${esc(fileURLToPath(import.meta.url))}</string></array>
+<key>WorkingDirectory</key><string>${esc(root)}</string>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>${esc(process.env.PATH || '')}</string></dict>
+<key>StartCalendarInterval</key><array>${when}</array>
+<key>StandardOutPath</key><string>${esc(path.join(LOGS, 'launchd.log'))}</string>
+<key>StandardErrorPath</key><string>${esc(path.join(LOGS, 'launchd.log'))}</string>
+</dict></plist>
+`);
+  const r = spawnSync('launchctl', ['bootstrap', `gui/${process.getuid()}`, plist], { encoding: 'utf8' });
+  console.log(r.status === 0 ? '등록했습니다: 월·목 오전 9:17 (Mac이 잠들어 있었으면 깨어난 뒤 실행). 해제: npm run brand-loop -- --uninstall' : `등록 실패: ${r.stderr}`);
+  process.exit(r.status ?? 1);
+}
+
+/* ── 1. 작업 폴더 준비 ── */
+function prepare() {
+  git(['fetch', '-q', 'origin'], root);
+  const remoteLoop = git(['rev-parse', '-q', '--verify', `refs/remotes/origin/${BRANCH}`], root).status === 0;
+  if (!fs.existsSync(path.join(WT, '.git'))) {
+    git(['worktree', 'prune'], root);
+    const base = remoteLoop ? `origin/${BRANCH}` : git(['rev-parse', '-q', '--verify', 'refs/remotes/origin/main'], root).status === 0 ? 'origin/main' : 'main';
+    must(git(['worktree', 'add', '-q', '-B', BRANCH, WT, base], root), '작업 폴더 만들기');
+  }
+  // 우리 전용 작업 폴더라 지난 실행의 남은 변경은 버림
+  git(['reset', '-q', '--hard']); git(['clean', '-fdq']);
+  must(git(['checkout', '-q', BRANCH]), '브랜치 전환');
+  if (remoteLoop) git(['merge', '-q', '--ff-only', `origin/${BRANCH}`]);
+  if (git(['merge', '-q', '--no-edit', 'origin/main']).status !== 0) { git(['merge', '--abort']); log('main과 충돌 — 이번에는 main을 합치지 않고 진행'); }
+  const nm = path.join(WT, 'node_modules');
+  if (!fs.existsSync(nm) && fs.existsSync(path.join(root, 'node_modules'))) fs.symlinkSync(path.join(root, 'node_modules'), nm, 'dir');
+  return must(git(['rev-parse', 'HEAD']), 'HEAD');
+}
+
+/* ── 2. 사용자 평가 모으기 (gh 가 있으면 PR 댓글, 주인·멤버·협업자만) ── */
+function repoSlug() { const u = git(['remote', 'get-url', 'origin'], root).stdout.trim(); const m = u.match(/github\.com[:/]([^/]+\/[^/.]+)/); return m ? m[1] : ''; }
+function openPr(slug) {
+  if (!slug || !has('gh')) return '';
+  const r = spawnSync('gh', ['api', `repos/${slug}/pulls?head=${slug.split('/')[0]}:${BRANCH}&state=open`, '--jq', '.[0].number // empty'], { encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : '';
+}
+function collectReviews(slug, pr) {
+  if (!pr) return;
+  const r = spawnSync('gh', ['api', `repos/${slug}/issues/${pr}/comments?per_page=100`, '--jq',
+    '.[] | select(.author_association=="OWNER" or .author_association=="MEMBER" or .author_association=="COLLABORATOR") | "## \\(.created_at[0:10]) — \\(.user.login)\\n\\n\\(.body)\\n"'], { encoding: 'utf8' });
+  if (r.status !== 0) return log('PR 댓글을 읽지 못했습니다(gh 로그인 확인).');
+  fs.mkdirSync(path.join(WT, 'branding', 'reviews'), { recursive: true });
+  fs.writeFileSync(path.join(WT, 'branding', 'reviews', 'pr-comments.md'), `# PR 댓글 평가 (루프가 자동으로 모음, 최신이 아래)\n\n${r.stdout}`);
+}
+
+/* ── 3. 에이전트 실행 ── */
+const editIn = (ps) => ps.flatMap((p) => { const g = /\.\w+$/.test(p) ? `./${p}` : `./${p}/**`; return [`Edit(${g})`, `Write(${g})`, `MultiEdit(${g})`]; });
+const PY = 'python3';
+const CLAUDE_TOOLS = {
+  make: ['Read', 'Glob', 'Grep', 'Skill', 'TodoWrite', 'WebSearch', 'WebFetch', 'Task', 'Agent', ...editIn(ALLOWED), 'Bash(npm run build)',
+    `Bash(${PY} tools/geo-seo/scripts/seo_lint.py:*)`, `Bash(${PY} tools/geo-seo/scripts/build_site.py --preview:*)`, `Bash(${PY} tools/geo-seo/scripts/publish.py naver:*)`],
+  review: ['Read', 'Glob', 'Grep', 'TodoWrite', ...editIn(ALLOWED), 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(npm run build)'],
+};
+function runAgent(engine, role, other) {
+  const name = engine === 'claude' ? 'Claude Code' : 'Codex';
+  const prompt = `branding/loop/${role}.md 를 읽고 그대로 수행하세요. 당신의 이름: ${name}. ${role === 'make' ? '이번 검토자' : '만든 쪽'}: ${other === 'claude' ? 'Claude Code' : 'Codex'}. 오늘: ${today}.`;
+  const a = engine === 'claude'
+    ? ['-p', '--permission-mode', 'default', '--allowedTools', CLAUDE_TOOLS[role].join(','), '--max-turns', role === 'make' ? '150' : '60']
+    : ['exec', '-c', 'sandbox_mode="workspace-write"', '-c', 'sandbox_workspace_write.network_access=false', '-c', 'approval_policy="never"',
+      ...(role === 'make' ? ['-c', 'web_search="live"'] : []), '--', '-'];
+  const env = { ...process.env }; delete env.CLAUDECODE; // Claude Code 안에서 실행해도 부를 수 있게
+  log(`${role === 'make' ? '만들기' : '검토'} 시작: ${name}`);
+  const r = spawnSync(engine, a, { cwd: WT, input: prompt, encoding: 'utf8', env, timeout: 60 * 60 * 1000, maxBuffer: 64 * 1024 * 1024 });
+  fs.appendFileSync(logFile, `\n----- ${name} ${role} -----\n${r.stdout || ''}\n${r.stderr || ''}\n`);
+  log(`${role === 'make' ? '만들기' : '검토'} 끝: ${name} (코드 ${r.status}${r.error ? `, ${r.error.message}` : ''})`);
+  return r.status === 0;
+}
+
+const pending = []; const note0 = (m) => pending.push(m);
+/* ── 4. 지킴이: 발행 금지 · 허용 경로만 커밋 · 나머지 버림 · 빌드 확인 ── */
+function guard(maker, base) {
+  // 에이전트가 직접 커밋했어도 모두 작업 변경으로 되돌려 아래 검사를 받게 함
+  if (must(git(['rev-parse', 'HEAD']), 'HEAD') !== base) { git(['reset', '-q', '--soft', base]); git(['reset', '-q']); note0('에이전트가 만든 커밋은 풀어서 다시 검사했습니다.'); }
+  const lastRun = path.join(WT, 'branding', 'loop', 'last-run.md');
+  fs.mkdirSync(path.dirname(lastRun), { recursive: true });
+  if (!fs.existsSync(lastRun)) fs.writeFileSync(lastRun, `# 루프 ${today}\n\n(보고서가 없습니다 — 에이전트가 중간에 멈췄을 수 있습니다. 로그: .studio/brand-loop-logs/${today}.log)\n`);
+  const note = (m) => { fs.appendFileSync(lastRun, `\n> 지킴이: ${m}\n`); log(`지킴이: ${m}`); };
+  for (const m of pending.splice(0)) note(m);
+  const blocked = /판정:\s*BLOCK/.test(fs.readFileSync(lastRun, 'utf8'));
+
+  for (const f of git(['ls-files', '-m', '-o', '--exclude-standard', '--', 'content/column']).stdout.split('\n').filter((x) => /\/article\.md$/.test(x))) {
+    const abs = path.join(WT, f); if (!fs.existsSync(abs)) continue;
+    const now = fs.readFileSync(abs, 'utf8'); const before = git(['show', `${base}:${f}`]).stdout || '';
+    if (/^status:\s*published/m.test(now) && !/^status:\s*published/m.test(before)) { fs.writeFileSync(abs, now.replace(/^status:\s*published/m, 'status: draft')); note(`${f} 를 draft 로 되돌림(발행은 사용자만).`); }
+  }
+  const outside = git(['status', '--porcelain', '-uall']).stdout.split('\n').filter(Boolean).map((l) => l.slice(3).split(' -> ').pop())
+    .filter((f) => !ALLOWED.some((p) => f === p || f.startsWith(p + '/')));
+  if (outside.length) note(`허용 경로 밖 변경은 버렸습니다: ${outside.slice(0, 10).join(', ')}${outside.length > 10 ? ' …' : ''}`);
+  if (blocked) note('검토 판정 BLOCK — 이번 루프는 보고서만 남깁니다.');
+
+  const add = blocked ? ['branding/loop/last-run.md', 'branding/reviews'] : ALLOWED;
+  for (const p of add) if (fs.existsSync(path.join(WT, p))) git(['add', '-A', '--', p]);
+  const committed = git(['diff', '--cached', '--quiet']).status !== 0;
+  if (committed) must(git(['commit', '-q', '-m', `브랜드 루프 ${today} (만든 쪽: ${maker})`]), '커밋');
+  git(['reset', '-q', '--hard']); git(['clean', '-fdq']); // 커밋하지 않은 변경(허용 밖) 버림 → 빌드는 커밋된 것만으로
+
+  if (committed && !blocked) {
+    const b = spawnSync('npm', ['run', 'build'], { cwd: WT, encoding: 'utf8' });
+    if (b.status !== 0) {
+      const added = git(['diff', '--name-only', '--diff-filter=A', 'HEAD~1', 'HEAD', '--', 'src', 'public/images/gen']).stdout.split('\n').filter(Boolean);
+      if (added.length) git(['rm', '-q', '--', ...added]);
+      for (const p of ['src', 'public/images/gen']) git(['checkout', 'HEAD~1', '--', p]);
+      note(`빌드 실패로 사이트 변경(src)을 뺐습니다. ${(b.stdout + b.stderr).trim().split('\n').slice(-3).join(' ')}`);
+      git(['add', '-A', '--', 'src', 'public/images/gen', 'branding/loop/last-run.md']);
+      must(git(['commit', '-q', '--amend', '--no-edit']), '커밋 고치기');
+    }
+  }
+  return committed;
+}
+
+/* ── 실행 ── */
+const lock = path.join(LOGS, 'running.lock');
+try { fs.writeFileSync(lock, String(process.pid), { flag: 'wx' }); }
+catch { console.error(`이미 실행 중입니다(${lock}). 멈춘 실행이면 이 파일을 지우세요.`); process.exit(1); }
+try {
+  const hasClaude = has('claude'), hasCodex = has('codex');
+  if (!hasClaude && !hasCodex) throw new Error('claude 와 codex 를 찾지 못했습니다. 둘 중 하나는 설치·로그인되어 있어야 합니다.');
+  const week = Math.ceil(((new Date() - new Date(new Date().getFullYear(), 0, 1)) / 864e5 + 1) / 7);
+  let maker = opt('--maker') || (week % 2 === 0 ? 'claude' : 'codex');
+  if (maker === 'codex' && !hasCodex) maker = 'claude';
+  if (maker === 'claude' && !hasClaude) maker = 'codex';
+  let reviewer = maker === 'claude' ? 'codex' : 'claude';
+  if ((reviewer === 'codex' && !hasCodex) || (reviewer === 'claude' && !hasClaude)) reviewer = maker;
+  log(`시작 — 만드는 쪽: ${maker}, 검토: ${reviewer}`);
+
+  const base = prepare();
+  const slug = repoSlug(); const pr = openPr(slug);
+  collectReviews(slug, pr);
+  runAgent(maker, 'make', reviewer);
+  runAgent(reviewer, 'review', maker);
+  const committed = guard(maker, base);
+
+  if (committed && !flag('--no-push')) {
+    const p = git(['push', '-q', 'origin', `HEAD:refs/heads/${BRANCH}`]);
+    log(p.status === 0 ? `올렸습니다: ${BRANCH}` : `올리기 실패(이 Mac의 git 로그인 확인): ${p.stderr.trim()}`);
+    if (p.status === 0 && !pr && slug && has('gh')) {
+      const c = spawnSync('gh', ['api', `repos/${slug}/pulls`, '-f', 'title=브랜드 성장 루프 (자동)', '-f', `head=${BRANCH}`, '-f', 'base=main',
+        '-f', 'body=Claude Code와 Codex가 이 Mac에서 branding/strategy.md 를 따라 쌓는 작업입니다. 최신 보고: branding/loop/last-run.md\n평가는 이 PR에 댓글로 남겨 주세요(다음 루프가 읽습니다). 병합하면 사이트·저장소에 반영됩니다.'], { encoding: 'utf8' });
+      log(c.status === 0 ? 'PR을 만들었습니다.' : `PR 만들기 실패: ${c.stderr.trim()}`);
+    }
+  } else log(committed ? '올리지 않음(--no-push).' : '올릴 변경 없음.');
+  log(`끝 — 보고서: .studio/brand-loop/branding/loop/last-run.md`);
+} catch (e) { log(`오류: ${e.message}`); process.exitCode = 1; }
+finally { fs.rmSync(lock, { force: true }); }

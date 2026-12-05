@@ -14,7 +14,7 @@
 - 수정 후 `npm run build`가 통과해야 합니다. `index.html`의 GTM 코드는 지우지 않습니다.
 
 ## 브랜드 성장 루프
-- `branding/loop/make.md`·`review.md`가 자동 루프(`.github/workflows/brand-loop.yml`)의 지침입니다. 사람이 시키지 않아도 `branding/strategy.md`의 목표를 따라 작업 하나씩 진행하고, 사용자 평가(`branding/reviews/`, PR 댓글)를 가장 먼저 반영합니다.
+- `branding/loop/make.md`·`review.md`가 자동 루프(`tools/brand-loop/run.mjs`, 사용자의 Mac에서 로그인된 Claude Code·Codex가 번갈아 실행)의 지침입니다. 사람이 시키지 않아도 `branding/strategy.md`의 목표를 따라 작업 하나씩 진행하고, 사용자 평가(`branding/reviews/`, PR 댓글)를 가장 먼저 반영합니다.
 - 브랜드 철학은 `branding/brand-brief.md` 0장입니다. 모든 결과물은 공간·만남·시간 → 변화 중 무엇을 보여 주는지 말할 수 있어야 합니다.
 
 ## 스킬
