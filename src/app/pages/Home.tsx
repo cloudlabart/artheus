@@ -126,7 +126,7 @@ export function Home() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5, duration: 0.9 }}
                 >
-                  몸으로 배우고,<br />장면으로 말하다.
+                  그 사람이 되어 보면,<br />끝내 안게 됩니다.
                 </motion.h2>
                 <motion.p
                   className="keep-ko mt-3 text-sm sm:text-base leading-[1.75] text-[#8CADC8]/65 max-w-xs"
@@ -134,7 +134,7 @@ export function Home() {
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.8, duration: 0.8 }}
                 >
-                  연기, 움직임, 목소리, 나의 표현을 발견하는 곳
+                  조명이 데워 둔 공기, 숨이 먼저 닿는 거리.
                 </motion.p>
               </div>
 
