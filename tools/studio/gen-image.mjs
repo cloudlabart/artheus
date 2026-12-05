@@ -82,13 +82,15 @@ export async function generate({ prompt, aspect = '16:9', name, provider, brand 
     const r = spawnSync('sips', ['-Z', '1920', '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', file, '--out', out], { encoding: 'utf8' });
     if (r.status === 0 && fs.existsSync(out)) { fs.rmSync(file); file = out; }
   }
-  // 생성 기록 (이 Mac에만)
+  // 생성 기록 (이 Mac에만) — 샌드박스(Codex)에서는 .studio 에 못 써서 기록만 건너뜀
+  try {
   const logF = path.join(root, '.studio', 'images.json'); fs.mkdirSync(path.dirname(logF), { recursive: true });
   let logA = []; try { logA = JSON.parse(fs.readFileSync(logF, 'utf8')); } catch {}
   const rel = path.relative(root, file).split(path.sep).join('/');
   const rec = { path: rel, url: '/' + rel.replace(/^public\//, ''), prompt, aspect, provider, createdAt: new Date().toISOString(), size: fs.statSync(file).size };
   logA.unshift(rec); fs.writeFileSync(logF, JSON.stringify(logA.slice(0, 300), null, 2));
   return rec;
+  } catch { const rel = path.relative(root, file).split(path.sep).join('/'); return { path: rel, url: '/' + rel.replace(/^public\//, ''), prompt, aspect, provider }; }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

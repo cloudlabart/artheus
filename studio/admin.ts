@@ -143,7 +143,7 @@ async function getJson(url: string, init?: RequestInit) {
   if (!r.ok) throw new Error(googleWhy(j?.error?.message || j?.errorMessage || j?.message || `HTTP ${r.status}`, url));
   return j;
 }
-async function youtubeSummary(c: Json) {
+export async function youtubeSummary(c: Json) {
   const key = encodeURIComponent(String(c.youtube?.apiKey || '').trim()); let ch = String(c.youtube?.channel || '').trim();
   if (!key || !ch) throw new Error('설정 › 유튜브에서 API 키와 채널(ID 또는 @핸들)을 넣어 주세요.');
   const q = ch.startsWith('UC') ? `id=${encodeURIComponent(ch)}` : `forHandle=${encodeURIComponent(ch.replace(/^@?/, '@'))}`;
@@ -175,7 +175,7 @@ async function igGet(url: string) {
   const r = await fetch(url); const j: any = await r.json().catch(() => ({}));
   return r.ok && !j.error ? { ok: true, j } : { ok: false, e: j.error || { message: `HTTP ${r.status}` } };
 }
-async function instagramSummary(c: Json) {
+export async function instagramSummary(c: Json) {
   const tok = String(c.instagram?.accessToken || '').trim().replace(/^["']|["']$/g, '');
   let id = String(c.instagram?.userId || '').trim();
   if (!tok) throw new Error('설정 › 인스타그램에 액세스 토큰을 넣어 주세요.');

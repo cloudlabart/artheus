@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { INSTAGRAM_URL } from '../data/siteLinks';
+import { CONSULT_URL, INSTAGRAM_URL } from '../data/siteLinks';
 import { trackConsultClick } from './InstagramConsultButton';
 
 const ITEMS = [
   {
     id: 'consult',
     label: '연기 상담',
-    href: INSTAGRAM_URL,
+    href: CONSULT_URL,
     location: 'quick_menu_consult',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
@@ -20,7 +20,7 @@ const ITEMS = [
   {
     id: 'insta',
     label: 'INSTA',
-    href: 'https://www.instagram.com/artheus_act/',
+    href: INSTAGRAM_URL,
     location: 'quick_menu_insta',
     icon: (
       <svg viewBox="0 0 24 24" className="w-6 h-6">

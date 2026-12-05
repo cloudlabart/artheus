@@ -193,7 +193,7 @@ export function CoachesPage() {
               코치진과 직접 상담하세요.
             </h2>
             <p className="keep-ko mt-3 text-sm sm:text-base leading-[1.7] text-[#8CADC8]/55">
-              인스타그램 DM으로 궁금한 점을 보내주세요.
+              카카오톡 채널로 궁금한 점을 보내주세요.
             </p>
           </div>
           <InstagramConsultButton

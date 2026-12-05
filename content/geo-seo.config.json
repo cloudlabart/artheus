@@ -4,8 +4,8 @@
   "brand": "아터스 ARTHEUS",
   "author": "",
   "author_bio": "",
-  "audience": "연기를 공부하는 고등학생·대학생 (입시, 학교 공연, 오디션 준비)",
-  "tone": "친근한 '~해요'체, 쉬운 설명, 과장 금지",
+  "audience": "연극영화과에 다니는 20대 배우 지망생(핵심 인물: 주체적·도전적·이지적·합리적, 미디어·제작 산업의 기준을 앎), 그리고 같은 관심을 가진 입시생·배우 지망 성인",
+  "tone": "content/style/voice.md(배준우 문체)를 따름 — 칼럼은 '~합니다', 과장 금지, 근거 있는 말",
   "gsc": {
     "site": "sc-domain:c-art.co.kr",
     "days": 90,
@@ -21,9 +21,9 @@
     "require_human_approval_before_publish": true
   },
   "editorial": {
-    "audience": "연기를 공부하는 고등학생·대학생 (입시, 학교 공연, 오디션 준비)",
-    "reading_level": "고등학생이 한 번 읽고 이해할 수 있는 수준. 전문용어는 처음 나올 때 괄호로 풀이",
-    "voice": "친근한 '~해요'체, 독자에게 직접 말 걸기, 짧은 문장",
+    "audience": "연극영화과에 다니는 20대 배우 지망생(핵심 인물: 주체적·도전적·이지적·합리적, 미디어·제작 산업의 기준을 앎), 그리고 같은 관심을 가진 입시생·배우 지망 성인",
+    "reading_level": "연기 전공 대학생이 읽고 바로 써먹을 수 있는 수준. 입시생도 따라올 수 있게 전문용어는 처음 나올 때 짧게 풀이",
+    "voice": "content/style/voice.md(배준우 문체)를 따름 — 짧고 담백하게, 이지적인 독자에게 근거로 말하기",
     "max_solutions": 5,
     "require_recommended_books": true,
     "min_recommended_books": 2,
@@ -65,10 +65,10 @@
       }
     ],
     "cta": {
-      "title": "연기 상담은 인스타그램 DM으로",
-      "text": "지금 준비 중인 대본이나 입시 일정을 보내 주시면, artheus 코치가 1:1로 방향을 잡아 드려요.",
-      "button": "@artheus_act 상담하기",
-      "url": "https://www.instagram.com/artheus_act/"
+      "title": "연기 상담은 카카오톡 채널로",
+      "text": "지금 준비 중인 장면이나 고민을 보내 주시면, 아터스 코치가 직접 답합니다.",
+      "button": "카카오톡으로 상담하기",
+      "url": "https://pf.kakao.com/_xhxbNxeX"
     }
   },
   "business_name": "",

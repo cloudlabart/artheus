@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아터스 썸네일 조합 4가지 v2 — 미니멀 (report.md 4·5장 수치)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+  /*
+    고정 (모든 조합, 1280×720 기준 — 토스 Ground Truth 실측에서 가져온 비율)
+    - 바깥 여백 46px
+    - 시리즈 이름: 왼쪽 위 (46, 34), Instrument Serif 정체 44px
+    - ARTHEUS: 오른쪽 위 (46, 50), Pretendard 700 17px, 자간 .26em
+    - 한 문장: Pretendard 400(차분) 또는 800(대화·질문), 자간 -0.02em
+    - 요소는 사진 1 + 글자 3줄(시리즈·문장·이름) + 표식 1 까지. 그 밖의 장식 없음
+  */
+  :root {
+    --ivory: #F3F0EA; --deep: #153956; --light: #A9C5D9; --ink: #132B3F; --body: #35526B; --white: #FFFFFF;
+    --sans: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', sans-serif; --serif: 'Instrument Serif', Georgia, serif;
+    --m: 46px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #cfccc5; font-family: var(--sans); padding: 40px; display: grid; gap: 36px; justify-content: center; }
+  h2 { font: 600 14px var(--sans); color: #2b2b2b; margin-bottom: 8px; }
+  .t { position: relative; width: 1280px; height: 720px; overflow: hidden; word-break: keep-all; }
+  .series { position: absolute; top: 34px; left: var(--m); font: 400 44px/1 var(--serif); letter-spacing: -0.01em; z-index: 3; }
+  .mark { position: absolute; top: 50px; right: var(--m); font: 700 17px/1 var(--sans); letter-spacing: .26em; z-index: 3; }
+  /* 사진 자리: 실제 사진(코치·동의한 배우, 실제 연습실)으로 교체. 생성 얼굴 금지 */
+  .photo { position: absolute; overflow: hidden; }
+  .photo::after { content: attr(data-shot); position: absolute; left: 24px; bottom: 20px; font: 500 13px var(--sans); letter-spacing: .02em; opacity: .55; }
+
+  /* A. 리허설 노트 — Ground Truth 비율 그대로 */
+  .a { background: #0b0d0f; color: var(--white); }
+  .a .photo { inset: 0; background:
+      radial-gradient(ellipse 34% 48% at 64% 34%, rgba(214,178,132,.55), rgba(214,178,132,0) 70%),
+      radial-gradient(ellipse 60% 70% at 70% 60%, rgba(60,48,36,.9), rgba(11,13,15,1) 75%); }
+  .a .photo::after { color: #fff; left: auto; right: 24px; }
+  .a .head { position: absolute; left: 0; right: 0; bottom: 110px; text-align: center; font: 400 60px/1 var(--sans); letter-spacing: -0.02em; }
+  .a .who { position: absolute; left: 0; right: 0; bottom: 50px; text-align: center; font: 600 24px/1 var(--sans); opacity: .92; }
+
+  /* B. 타이틀 아트 — 단어 하나 + 크레딧 한 줄. 시리즈 이름·표식도 생략(필름처럼) */
+  .b { background: var(--deep); color: var(--ivory); }
+  .b .art { position: absolute; left: 0; right: 0; top: 168px; text-align: center; font: italic 340px/1 var(--serif); letter-spacing: -0.04em; }
+  .b .credit { position: absolute; left: 0; right: 0; bottom: 46px; text-align: center; font: 600 15px/1 var(--sans); letter-spacing: .32em; color: var(--light); }
+  .b .credit b { font: italic 400 22px/1 var(--serif); letter-spacing: 0; color: var(--ivory); margin: 0 6px; }
+
+  /* C. 대화 — 두 사람, 이름은 작은 글자로, 문장은 굵게 (장식 없음) */
+  .c { background: var(--ink); color: var(--white); }
+  .c .series, .c .mark { color: var(--light); }
+  .c .photo { top: 120px; width: 420px; height: 600px; background: linear-gradient(180deg, #2a3a4a, #18242f); }
+  .c .photo::after { color: #fff; }
+  .c .p1 { left: 160px; } .c .p2 { right: 160px; }
+  .c .name { position: absolute; top: 150px; font: 600 18px/1 var(--sans); letter-spacing: .02em; color: var(--light); z-index: 2; }
+  .c .name small { display: block; margin-top: 6px; font: 400 15px var(--sans); color: rgba(255,255,255,.7); }
+  .c .n1 { left: 184px; } .c .n2 { right: 184px; text-align: right; }
+  .c .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(19,43,63,0) 50%, rgba(19,43,63,.95) 88%); z-index: 1; }
+  .c .head { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font: 800 76px/1 var(--sans); letter-spacing: -0.035em; z-index: 2; }
+
+  /* D. 셀프 토크 — 아이보리, 선 하나, 질문 두 줄, 사진 하나 */
+  .d { background: var(--ivory); color: var(--ink); }
+  .d .series { color: var(--deep); } .d .mark { color: var(--deep); }
+  .d .rule { position: absolute; left: var(--m); right: var(--m); top: 112px; height: 1px; background: rgba(21,57,86,.18); }
+  .d .label { position: absolute; left: var(--m); top: 156px; font: 700 14px/1 var(--sans); letter-spacing: .24em; color: var(--body); }
+  .d .head { position: absolute; left: var(--m); top: 204px; width: 620px; font: 800 80px/1.14 var(--sans); letter-spacing: -0.04em; }
+  .d .sub { position: absolute; left: var(--m); bottom: 52px; font: 500 22px/1.4 var(--sans); color: var(--body); }
+  .d .photo { right: var(--m); top: 156px; width: 412px; height: 516px; background: linear-gradient(180deg, #d9d6cf, #c8c4bb); }
+  .d .photo::after { color: var(--ink); }
+
+  /* 릴스 커버 1080×1920 — D 세로판. 글자는 가운데 1080×1350 안(점선) */
+  .r { width: 1080px; height: 1920px; --m: 84px; }
+  .r .series { top: 96px; font-size: 64px; } .r .mark { top: 120px; font-size: 22px; }
+  .r .rule { top: 330px; }
+  .r .label { top: 372px; font-size: 20px; }
+  .r .head { top: 430px; width: 900px; font-size: 118px; }
+  .r .photo { left: var(--m); right: var(--m); width: auto; top: 760px; height: 700px; }
+  .r .sub { bottom: 380px; font-size: 32px; }
+  .r .safe { position: absolute; left: 0; right: 0; top: 285px; height: 1350px; border: 2px dashed rgba(21,57,86,.25); }
+</style>
+</head>
+<body>
+  <section><h2>A. 리허설 노트 — Class · 연기와 배우 · 마인드 (차분)</h2>
+    <div class="t a" id="a">
+      <div class="photo" data-shot="사진: 어두운 연습실 · 텅스텐 조명 · 말하는 옆모습"></div>
+      <div class="series">Class</div><div class="mark">ARTHEUS</div>
+      <p class="head">대사보다 먼저 듣는 사람이 된다</p>
+      <p class="who">배준우 · 아터스 연기 코치</p>
+    </div>
+  </section>
+
+  <section><h2>B. 타이틀 아트 — 작가와 영화 · 공연 · 인접 예술 (편마다 단어·서체가 바뀜)</h2>
+    <div class="t b" id="b">
+      <div class="art">Chekhov</div>
+      <p class="credit">AN ORIGINAL COLUMN <b>by</b> ARTHEUS</p>
+    </div>
+  </section>
+
+  <section><h2>C. 대화 — 마인드 토론 · 공연 합평 · Class 특집 (명료)</h2>
+    <div class="t c" id="c">
+      <div class="photo p1" data-shot="사진: 코치 상반신"></div><div class="photo p2" data-shot="사진: 배우 상반신"></div>
+      <div class="shade"></div>
+      <div class="series">Mind</div><div class="mark">ARTHEUS</div>
+      <p class="name n1">배준우<small>연기 코치</small></p><p class="name n2">한 배우<small>연극영화과 4학년</small></p>
+      <p class="head">긴장은 적이 아니다</p>
+    </div>
+  </section>
+
+  <section><h2>D. 셀프 토크 — 자기 성찰 · 릴스 커버 (정돈)</h2>
+    <div class="t d" id="d">
+      <div class="series">Self Talk</div><div class="mark">ARTHEUS</div>
+      <div class="rule"></div>
+      <p class="label">NO. 05</p>
+      <p class="head">나는 무엇을 할 때<br>온전해지나</p>
+      <p class="sub">좋아하는 것을 아는 데서 연기가 시작된다</p>
+      <div class="photo" data-shot="사진: 정면 상반신 · 자연광"></div>
+    </div>
+  </section>
+
+  <section><h2>D. 릴스 커버 1080×1920</h2>
+    <div class="t d r" id="r">
+      <div class="safe"></div>
+      <div class="series">Self Talk</div><div class="mark">ARTHEUS</div>
+      <div class="rule"></div>
+      <p class="label">NO. 05</p>
+      <p class="head">나는 무엇을 할 때<br>온전해지나</p>
+      <div class="photo" data-shot="사진: 정면 상반신 · 자연광"></div>
+      <p class="sub">좋아하는 것을 아는 데서 연기가 시작된다</p>
+    </div>
+  </section>
+</body>
+</html>

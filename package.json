@@ -9,6 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
+    "brand-loop": "node tools/brand-loop/run.mjs",
+    "lessons": "node tools/lessons/run.mjs",
     "lms": "node --no-warnings server/lms/server.mjs",
     "lms:admin": "node --no-warnings server/lms/cli.mjs"
   },

@@ -17,10 +17,10 @@ const NAV_CARDS = [
 ] as const;
 
 const PHILOSOPHY = [
-  { num: '01', title: '호흡은 모든 표현의 근원이다',     desc: '감정과 기술의 균형, 효율적인 훈련 방법으로 배우의 본질을 끌어냅니다.' },
-  { num: '02', title: '분석은 훈련을 더 명확하게 만든다', desc: '체계적 분석을 통해 각자의 강점과 약점을 파악하고 맞춤형 성장을 지원합니다.' },
-  { num: '03', title: '반복은 배우를 드러낸다',          desc: '의미 있는 반복을 통해 기술을 체화하고, 자연스러운 표현력을 만듭니다.' },
-  { num: '04', title: '혼자가 아닌, 함께의 예술',        desc: '동료 배우, 코치와 함께하는 피드백과 협업으로 더 깊은 성장을 만들어갑니다.' },
+  { num: '01', title: '배우 윤리', desc: '연기는 다른 사람의 삶을 빌려 오는 일입니다. 그래서 인물을 함부로 판단하지 않고, 함께하는 배우의 몸과 마음을 안전하게 지키고, 약속한 시간과 연습을 지킵니다. 무대 위의 자유는 이 약속 위에서 나옵니다.' },
+  { num: '02', title: '인물로서 호흡하기', desc: '대사를 외우는 데서 멈추지 않습니다. 인물이 원하는 것과 그것을 가로막는 것을 읽고, 그 사람의 숨으로 장면을 삽니다. 말하기 전에 듣고, 듣기 전에 상대를 봅니다.' },
+  { num: '03', title: '나로부터 출발하는 연기', desc: '남의 연기를 따라 하지 않습니다. 내 경험과 말투와 몸이 장면에서 어떻게 쓰이는지 알고, 진정성 있는 연기와 그것을 받치는 테크닉을 함께 채워 자기만의 연기를 찾습니다.' },
+  { num: '04', title: '만남', desc: '연기는 혼자 완성되지 않습니다. 코치와 배우, 배우와 배우, 배우와 인물이 마주할 때 연기가 생깁니다. 다른 사람이 되어 보는 만남은 그 사람을 이해하고 안아 주는 마음으로 이어집니다.' },
 ] as const;
 
 /* 갤러리 — 피처 1장 + 서브 3장 */
@@ -126,7 +126,7 @@ export function Home() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5, duration: 0.9 }}
                 >
-                  몸으로 배우고,<br />장면으로 말하다.
+                  그 사람이 되어 보면,<br />끝내 안게 됩니다.
                 </motion.h2>
                 <motion.p
                   className="keep-ko mt-3 text-sm sm:text-base leading-[1.75] text-[#8CADC8]/65 max-w-xs"
@@ -134,7 +134,7 @@ export function Home() {
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.8, duration: 0.8 }}
                 >
-                  연기, 움직임, 목소리, 나의 표현을 발견하는 곳
+                  조명이 데워 둔 공기, 숨이 먼저 닿는 거리.
                 </motion.p>
               </div>
 
@@ -362,35 +362,6 @@ export function Home() {
       </section>
 
 
-      {/* ═══ 섹션 6 — 숫자 ═══ */}
-      <section className="relative z-10 border-t border-[#7BBDD8]/10">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
-          <dl className="grid grid-cols-2 lg:grid-cols-4">
-            {[
-              { num: '2024', label: '설립' },
-              { num: '30+',  label: '누적 합격자' },
-              { num: '5명',  label: '코치진' },
-              { num: '8명',  label: '소수정예 반 운영' },
-            ].map((stat, i) => (
-              <motion.div
-                key={stat.label}
-                initial={{ y: 16 }}
-                whileInView={{ y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08, duration: 0.55 }}
-                className={`text-center py-12 sm:py-16 ${i > 0 ? 'border-l border-[#7BBDD8]/10' : ''}`}
-              >
-                <dd className="text-[clamp(2rem,5vw,3.5rem)] font-black tracking-[-0.04em] text-[#F3F0EA] leading-none">
-                  {stat.num}
-                </dd>
-                <dt className="keep-ko block mt-3 text-[11px] font-semibold text-[#A9C5D9]/45 tracking-wide">
-                  {stat.label}
-                </dt>
-              </motion.div>
-            ))}
-          </dl>
-        </div>
-      </section>
 
 
       {/* ═══ 섹션 7 — CTA ═══ */}

@@ -60,7 +60,7 @@ const COLUMN_TOOLS = [...BASE_TOOLS, ...COLUMN_EDIT, 'WebSearch', 'WebFetch', 'T
   `Bash(${PY} tools/geo-seo/scripts/render_page.py:*)`];
 
 const COLUMN_NOTE = `
-You are in the COLUMN tab of "아터스 스튜디오". Columns are SEO/GEO articles for c-art.co.kr/column, written for 고등학생~대학생 연기 지망생.
+You are in the COLUMN tab of "아터스 스튜디오". Columns are SEO/GEO articles for c-art.co.kr/column, written for the ARTHEUS core persona: 연극영화과 재학 20대(주체적·도전적·이지적·합리적, 산업과 제작의 기준을 앎) — see branding/brand-brief.md section 2; still readable for 입시생.
 - Follow the project skills in .claude/skills (content-pipeline, content-brief, content-write, content-audit, content-design) and tools/geo-seo/references/*.md. Read content/geo-seo.config.json first.
 - Run python with \`${PY}\` exactly as the skills show (e.g. \`${PY} tools/geo-seo/scripts/seo_lint.py ...\`).
 - You run headless: never ask the user questions; put open questions under "확인 필요" in your final reply.
@@ -94,17 +94,55 @@ Rules:
 /* ── 사이트 발행 버튼: 바뀐 파일을 검사 → 빌드 확인 → 커밋 → push ── */
 // 공개 저장소에 올려도 되는 경로만 (운영 데이터 .studio/, server/data/, content/data/ 는 .gitignore 로도 막혀 있음)
 const PUBLISH_PATHS = ['src', 'public', 'content/column', 'content/style', 'content/geo-seo.config.json', 'content/plan.md', 'index.html',
-  'studio', 'tools', '.claude', '.github', 'server/lms', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'postcss.config.mjs', 'CLAUDE.md', 'README.md'];
+  'studio', 'tools', '.claude', '.github', 'server/lms', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'postcss.config.mjs', 'CLAUDE.md', 'AGENTS.md', '.agents', 'branding', 'README.md'];
 const BLOCK_PATHS = /^(\.studio|server\/data|content\/data|\.env)|(^|\/)\.env|\.(csv|xlsx|sqlite|db|pem|key)$/i;
 const SECRET_RE = /(sk-ant-[A-Za-z0-9_-]{10,}|EAA[A-Za-z0-9]{40,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY|(api[_-]?secret|apiKey|access[_-]?token)\s*[:=]\s*['"][A-Za-z0-9_\-]{24,}['"])/;
+// 발행 전 칼럼 초안은 Mac에만 (2026-12-05 결정): status 가 published 가 아닌 칼럼 폴더는 사이트 발행에서 뺌.
+// tools/geo-seo/scripts/lib/mdkit.py 의 parse_frontmatter 와 같은 규칙(앞머리 안 `status:` 마지막 값, 따옴표·대소문자 무시)
+function isDraftColumn(root: string, f: string) {
+  const m = f.match(/^content\/column\/([^/]+)\//); if (!m) return false;
+  let text = ''; try { text = fs.readFileSync(path.join(root, 'content', 'column', m[1], 'article.md'), 'utf8'); } catch { return true; }
+  const fm = text.startsWith('---') ? text.match(/^---\s*\n([\s\S]*?)\n---\s*(?:\n|$)/) : null;
+  const vals = fm ? [...fm[1].matchAll(/^status:\s*(.*)$/gm)].map((x) => x[1].trim().replace(/^["']|["']$/g, '').toLowerCase()) : [];
+  return vals[vals.length - 1] !== 'published';
+}
 function siteChanges(root: string) {
   const st = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.quotepath=false', 'status', '--porcelain', '-uall'], { cwd: root, encoding: 'utf8' }).stdout || '';
   const all = st.split('\n').filter(Boolean).map((l) => ({ code: l.slice(0, 2).trim(), path: l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop()! }));
   const inScope = (f: string) => PUBLISH_PATHS.some((p) => f === p || f.startsWith(p + '/'));
-  return { files: all.filter((f) => inScope(f.path) && !BLOCK_PATHS.test(f.path)), skipped: all.filter((f) => !inScope(f.path) || BLOCK_PATHS.test(f.path)) };
+  const ok = (f: { path: string }) => inScope(f.path) && !BLOCK_PATHS.test(f.path) && !isDraftColumn(root, f.path);
+  return { files: all.filter(ok), skipped: all.filter((f) => !ok(f)) };
 }
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/* Codex(GPT) 엔진: Claude Code 의 도구 허용 목록 대신 Codex 샌드박스로 막는다.
+   작업 폴더(cwd)를 허용 경로로 두고 writable_roots 만 더해서, 그 밖(studio/, tools/, .studio/config, node_modules…)은 OS 수준에서 못 쓴다.
+   끝난 뒤 범위 밖 변경이 보이면(다른 작업이 했을 수도 있어) 경고만 한다. */
+const CODEX_NOTE = `
+[Codex로 실행 중] AGENTS.md 를 따르세요. .claude/skills/<이름>/SKILL.md 는 평범한 마크다운 절차서이니 직접 읽고 따르세요(Skill·Task 도구는 없습니다).
+지금 작업 폴더는 저장소의 하위 폴더이고, 샌드박스가 허용 폴더(페이지: src/·public/images/gen/, 칼럼: content/column/·content/audits/)에만 쓰게 막습니다. 저장소 스크립트는 루트에서 실행하세요: \`cd "$(git rev-parse --show-toplevel)" && node tools/studio/shot.mjs ...\`. 스크린샷은 찍은 뒤 이미지 파일을 열어 확인하세요.
+`.trim();
+const CODEX_DIRS: Record<string, { cwd: string; extra: string[] }> = {
+  page: { cwd: 'src', extra: ['public/images/gen', '.studio/shots'] },
+  column: { cwd: 'content/column', extra: ['content/audits', '.studio/preview'] },
+};
+const CODEX_SCOPE: Record<string, RegExp> = {
+  page: /^(src\/|index\.html$|public\/images\/gen\/)/,
+  column: /^(content\/column\/|content\/audits\/|content\/plan\.md$)/,
+};
+// git 이 보지 않는 파일(node_modules, .studio/ 등)까지: 작업 중에 바뀐 파일을 수정 시각으로 찾는다
+const CODEX_OK_IGNORED = /^(\.studio\/(preview|build-check)\/|public\/uploads\/|dist\/)/;
+function touchedSince(root: string, t: number) {
+  const out: string[] = [];
+  for (const rel of fs.readdirSync(root, { recursive: true }) as string[]) {
+    const f = rel.split(path.sep).join('/');
+    if (f.startsWith('.git/') || CODEX_OK_IGNORED.test(f)) continue;
+    try { const st = fs.lstatSync(path.join(root, rel)); if (st.isFile() && st.mtimeMs >= t) out.push(f); } catch {}
+  }
+  return out;
+}
+const changedPaths = (root: string) => { const c = siteChanges(root); return new Set([...c.files, ...c.skipped].map((f) => f.path)); };
 
 function runPy(root: string, args: string[]) {
   const r = spawnSync(PY, args, { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' });
@@ -217,9 +255,9 @@ function claudeLoggedIn(): Promise<boolean | null> {
   });
 }
 
-function claudeAvailable(): Promise<string | null> {
+function claudeAvailable(bin = 'claude'): Promise<string | null> {
   return new Promise((resolve) => {
-    const p = spawn('claude', ['--version'], { shell: process.platform === 'win32' });
+    const p = spawn(bin, ['--version'], { shell: process.platform === 'win32' });
     let out = '';
     p.stdout?.on('data', (c) => (out += c));
     p.on('error', () => resolve(null));
@@ -273,7 +311,7 @@ export function artheusStudio(): Plugin {
 
         if (url === '/__studio/api/status') {
           const version = await claudeAvailable();
-          return json(res, 200, { claude: version, loggedIn: version ? await claudeLoggedIn() : null, nested: !!process.env.CLAUDECODE, busy: jm.running().length, maxJobs: jm.max, snapshots: listSnapshots(root).slice(0, 12) });
+          return json(res, 200, { claude: version, codex: await claudeAvailable('codex'), loggedIn: version ? await claudeLoggedIn() : null, nested: !!process.env.CLAUDECODE, busy: jm.running().length, maxJobs: jm.max, snapshots: listSnapshots(root).slice(0, 12) });
         }
 
         if (url === '/__studio/api/undo' && req.method === 'POST') {
@@ -515,6 +553,8 @@ export function artheusStudio(): Plugin {
           const lane = kind === 'manager' ? 'manager' : kind === 'page' ? 'site' : slug ? `column:${slug}` : body.lane === 'seo' ? 'seo' : `new:${Date.now().toString(36)}`;
           if (jm.conflict(lane)) return json(res, 409, { error: busyMsg(lane) });
           if (jm.running().length >= jm.max) return json(res, 429, { error: `동시에 ${jm.max}개까지 돌릴 수 있습니다. 하나가 끝난 뒤에 보내세요.` });
+          const engine = body.model === 'codex' ? 'codex' : 'claude';
+          if (engine === 'codex' && kind === 'manager') return json(res, 400, { error: '매니저(서브에이전트 분배)는 Claude Code로만 돌릴 수 있습니다. 모델을 바꿔 주세요.' });
 
           const attachments = kind === 'page' ? (Array.isArray(body.attachments) ? body.attachments : [])
             .filter((a: any) => typeof a?.path === 'string' && /^public\/uploads\/[^/\\]+$/.test(a.path) && fs.existsSync(path.join(root, a.path)))
@@ -523,7 +563,7 @@ export function artheusStudio(): Plugin {
           if (!prompt) return json(res, 400, { error: '요청 내용이 비어 있습니다.' });
 
           const note = kind === 'manager' ? MANAGER_NOTE : kind === 'column' ? COLUMN_NOTE : SYSTEM_NOTE;
-          let full = `[스튜디오 작업 지침 — 반드시 따를 것]\n${note}\n\n${slug ? `[현재 칼럼]\ncontent/column/${slug}/article.md\n\n` : ''}[사용자 요청]\n${prompt}`;
+          let full = `[스튜디오 작업 지침 — 반드시 따를 것]\n${engine === 'codex' ? CODEX_NOTE + '\n\n' : ''}${note}\n\n${slug ? `[현재 칼럼]\ncontent/column/${slug}/article.md\n\n` : ''}[사용자 요청]\n${prompt}`;
           if (kind === 'page' && body.selection) {
             const sel = body.selection;
             full += `\n\n[미리보기에서 선택한 요소]\n위치: ${sel.source || '알 수 없음'}\n화면 경로: ${sel.route || '/'}\n태그: ${sel.tag}\n글자: ${sel.text || ''}\nHTML 일부: ${String(sel.html || '').slice(0, 1200)}`;
@@ -540,14 +580,34 @@ export function artheusStudio(): Plugin {
           const snapshotId = scope.length ? takeSnapshot(root, String(body.title || prompt), scope, lane) : undefined;
 
           const tools = kind === 'manager' ? MANAGER_TOOLS : kind === 'column' ? COLUMN_TOOLS : ALLOWED_TOOLS;
-          const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-            '--permission-mode', 'default', '--allowedTools', tools.join(',')];
-          if (body.sessionId && /^[\w-]+$/.test(body.sessionId)) args.push('--resume', body.sessionId);
-          if (body.model && /^[\w.-]+$/.test(body.model)) args.push('--model', body.model);
+          const resumeId = typeof body.sessionId === 'string' && /^\w[\w-]{0,99}$/.test(body.sessionId) ? body.sessionId : ''; // '-'로 시작하면 CLI 옵션으로 읽힘
+          let args: string[];
+          if (engine === 'codex') {
+            // 쓰기는 허용 폴더만, 셸 네트워크는 끔(키가 든 .studio/config 를 읽을 수 있어 유출 경로를 막음). 칼럼 웹 검색은 모델 쪽 도구라 됨.
+            // shortcut: Codex 작업에서는 이미지 생성(gen-image.mjs) 불가, 필요하면 Claude 작업이나 설정 › 이미지로
+            const dirs = CODEX_DIRS[kind]; for (const d of [dirs.cwd, ...dirs.extra]) fs.mkdirSync(path.join(root, d), { recursive: true });
+            const cfg = ['--json', '-c', 'sandbox_mode="workspace-write"', '-c', `sandbox_workspace_write.writable_roots=${JSON.stringify(dirs.extra.map((d) => path.join(root, d)))}`, '-c', 'sandbox_workspace_write.network_access=false', '-c', 'approval_policy="never"', ...(kind === 'column' ? ['-c', 'web_search="live"'] : []), ...attachments.flatMap((a: any) => ['-i', a.path])];
+            args = resumeId ? ['exec', 'resume', ...cfg, '--', resumeId, '-'] : ['exec', ...cfg, '--', '-'];
+          } else {
+            args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+              '--permission-mode', 'default', '--allowedTools', tools.join(',')];
+            if (resumeId) args.push('--resume', resumeId);
+            if (body.model && /^[\w.-]+$/.test(body.model)) args.push('--model', body.model);
+          }
+          const before = engine === 'codex' ? changedPaths(root) : null;
 
           const title = String(body.title || prompt).replace(/\s+/g, ' ').slice(0, 60);
-          const j = jm.start({ kind, title, lane, slug: slug || undefined, userText: String(body.label || prompt), prompt: full, args, model: body.model, snapshotId,
+          const j = jm.start({ kind, title, lane, slug: slug || undefined, userText: String(body.label || prompt), prompt: full, args, engine, cwd: engine === 'codex' ? CODEX_DIRS[kind].cwd : undefined, model: engine === 'codex' ? 'codex' : body.model, snapshotId,
             onExit: (job) => {
+              if (before) {
+                const outOfScope = (f: string) => !(CODEX_SCOPE[kind] || /^$/).test(f);
+                const gitNew = [...changedPaths(root)].filter((f) => !before.has(f) && outOfScope(f));
+                const out = [...new Set(gitNew.concat(touchedSince(root, job.startedAt).filter(outOfScope)))];
+                const ignoredRisk = out.filter((f) => /^(node_modules\/|\.studio\/)/.test(f)); // 되돌릴 원본이 없어 경고만
+                if (ignoredRisk.length) jm.note(job.id, { kind: 'error', message: `⚠ 이 작업 중 node_modules 또는 .studio 파일이 바뀌었습니다(Codex는 샌드박스로 막혀 있어 다른 작업일 가능성이 큽니다). 모르는 변경이면 스튜디오를 끄고 npm ci 를 다시 하세요:\n${ignoredRisk.slice(0, 20).join('\n')}` });
+                const rest = out.filter((f) => !ignoredRisk.includes(f));
+                if (rest.length) jm.note(job.id, { kind: 'error', message: `⚠ 이 작업 중 허용 범위 밖 파일이 바뀌었습니다(다른 작업일 수 있음). 확인 후 필요하면 되돌리기를 쓰세요:\n${rest.slice(0, 20).join('\n')}` });
+              }
               if (job.kind !== 'page') server.ws.send({ type: 'custom', event: 'studio:job-done', data: { id: job.id } });
               if (job.status !== 'done' || (job.kind !== 'column' && job.kind !== 'manager')) return;
               // 문체 학습: AI가 손댄 칼럼은 "AI 버전"으로 보관(이후 사람이 직접 고친 것만 첨삭으로 잡힘), 수정 지시는 학습 자료로

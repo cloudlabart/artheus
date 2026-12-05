@@ -1,4 +1,4 @@
-import { INSTAGRAM_URL, INSTAGRAM_HANDLE } from '../data/siteLinks';
+import { INSTAGRAM_URL, INSTAGRAM_HANDLE, KAKAO_CHANNEL_URL } from '../data/siteLinks';
 import { trackConsultClick } from './InstagramConsultButton';
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router';
@@ -101,6 +101,17 @@ export function Footer() {
             <div>
               <p className="text-[10px] font-bold tracking-[0.22em] text-[#A9C5D9]/70 uppercase mb-4">CONSULT</p>
               <div className="flex flex-col gap-2.5">
+                {KAKAO_CHANNEL_URL && (
+                  <a
+                    href={KAKAO_CHANNEL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackConsultClick('footer_kakao')}
+                    className="text-sm text-[#8CADC8] hover:text-[#F3F0EA] transition-colors duration-200"
+                  >
+                    카카오톡 채널 상담
+                  </a>
+                )}
                 <a
                   href={INSTAGRAM_URL}
                   target="_blank"
