@@ -1,9 +1,10 @@
 import { ArrowRight } from 'lucide-react';
-import { INSTAGRAM_URL } from '../data/siteLinks';
+import { CONSULT_URL, CONSULT_DEST } from '../data/siteLinks';
 
 /**
  * 상담 버튼 클릭 기록.
- * - 'outbound_click'(인스타그램 이동 클릭)만 기록하며 실제 문의·상담·등록 수로 집계하지 않습니다.
+ * - 'outbound_click'(상담 채널 이동 클릭)만 기록하며 실제 문의·상담·등록 수로 집계하지 않습니다.
+ * - 이벤트 이름은 GTM 설정을 깨지 않도록 그대로 두고, 어디로 갔는지는 destination(kakao_channel|instagram_dm)으로 구분합니다.
  * - gtag가 있으면 gtag만 호출해 dataLayer 이중 적재를 방지합니다.
  */
 export function trackConsultClick(location: string) {
@@ -12,7 +13,7 @@ export function trackConsultClick(location: string) {
     const payload = {
       click_location: location,
       action_type: 'outbound_click',
-      destination: 'instagram_dm',
+      destination: CONSULT_DEST,
     };
     if (typeof w.gtag === 'function') {
       w.gtag('event', 'instagram_consult_click', payload);
@@ -25,10 +26,10 @@ export function trackConsultClick(location: string) {
   }
 }
 
-/** 기존 페이지 버튼 형태를 유지한 채 인스타그램 상담 계정을 새 탭으로 여는 헬퍼 */
+/** 기본 상담 채널(카카오톡, 주소가 없으면 인스타그램)을 새 탭으로 여는 헬퍼 */
 export function openInstagramConsult(location: string) {
   trackConsultClick(location);
-  window.open(INSTAGRAM_URL, '_blank', 'noopener,noreferrer');
+  window.open(CONSULT_URL, '_blank', 'noopener,noreferrer');
 }
 
 type Props = {
@@ -55,7 +56,7 @@ export function InstagramConsultButton({
       : 'bg-[#153956] text-[#F3F0EA] hover:bg-[#2D5E88]';
   return (
     <a
-      href={INSTAGRAM_URL}
+      href={CONSULT_URL}
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => trackConsultClick(location)}

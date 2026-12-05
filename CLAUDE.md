@@ -23,7 +23,7 @@
 - 색: 아이보리 `#F3F0EA`(배경), `#FAF8F4`(카드), 딥블루 `#153956`, 블루 `#2D5E88`, 라이트블루 `#A9C5D9`, 잉크 `#132B3F`, 본문 회청색 `#35526B`.
 - 한글 문단에는 `keep-ko` 클래스(단어 단위 줄바꿈).
 - 테두리는 얇은 1px `border-[#153956]/15`, 둥근 모서리 `rounded-2xl`, 버튼은 `rounded-full`.
-- 상담 버튼은 `InstagramConsultButton`을 쓴다(GTM 클릭 기록 포함).
+- 상담 버튼은 `InstagramConsultButton`을 쓴다(GTM 클릭 기록 포함). 기본 상담 채널은 **카카오톡 채널**(2026-12-05 결정) — 주소는 `src/app/data/siteLinks.ts`의 `KAKAO_CHANNEL_URL`, 비어 있으면 인스타그램 DM으로 연결된다.
 - 모바일(390px)에서 가로 스크롤이 생기지 않게 한다.
 
 ## 작업 방식
@@ -32,9 +32,9 @@
 - `index.html`의 Google Tag Manager(GTM-N6Z4Q7MX) 코드는 지우지 않는다.
 
 ## 칼럼 (GEO·SEO)
-- 칼럼 요청("○○ 칼럼 써줘")은 `content-pipeline` 스킬을 따른다. 청중은 연기 지망 고등학생~대학생, 솔루션은 3–5개, 추천 도서와 구매 링크 필수, 제휴 링크 없음.
+- 칼럼 요청("○○ 칼럼 써줘")은 `content-pipeline` 스킬을 따른다. 청중은 핵심 인물(연극영화과 재학 20대, 주체적·이지적 — `branding/brand-brief.md` 2장)에 맞추되 입시생도 읽을 수 있게, 솔루션은 3–5개, 추천 도서와 구매 링크 필수, 제휴 링크 없음.
 - 칼럼은 SPA 화면이 아니라 정적 페이지 `/column/<slug>/`로 발행된다(검색엔진·AI 수집기가 읽을 수 있게). React 쪽 `go('column')`은 이 주소로 이동만 한다.
-- 발행(`status: published` + git push)은 사용자가 명시적으로 요청했을 때만, `content-publish` 스킬 절차대로.
+- 발행(`status: published` + git push)은 사용자가 명시적으로 요청했을 때만, `content-publish` 스킬 절차대로. **발행 전 칼럼 초안은 Mac에만 둔다**(공개 저장소에 커밋하지 않음 — 브랜드 루프도 초안은 Mac의 `content/column/`에만 남기고 올리지 않는다).
 - 정기 SEO: `.github/workflows/seo-weekly.yml`(주간 점검 → `content/reports/latest.json`), `seo-refresh.yml`(월간 보강 → PR). 보강 요청을 받으면 `content/reports/latest.json`의 해당 칼럼 `reasons`·`missing_queries`를 근거로 삼는다.
 - 배포: GitHub Pages(`.github/workflows/deploy-pages.yml`). 저장소가 공개라 Search Console 숫자·CSV는 커밋하지 않는다(`content/data/`는 gitignore, 서버 리포트는 `--public`).
 - 큰 요청(여러 칼럼, 사이트+칼럼 함께)은 서브에이전트에게 나눠 맡기고, 서로 독립적인 일은 Task 호출을 한 번에 여러 개 보내 동시에 돌린다. 같은 파일을 두 서브에이전트가 동시에 고치게 하지 않는다.

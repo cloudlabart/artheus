@@ -60,7 +60,7 @@ const COLUMN_TOOLS = [...BASE_TOOLS, ...COLUMN_EDIT, 'WebSearch', 'WebFetch', 'T
   `Bash(${PY} tools/geo-seo/scripts/render_page.py:*)`];
 
 const COLUMN_NOTE = `
-You are in the COLUMN tab of "아터스 스튜디오". Columns are SEO/GEO articles for c-art.co.kr/column, written for 고등학생~대학생 연기 지망생.
+You are in the COLUMN tab of "아터스 스튜디오". Columns are SEO/GEO articles for c-art.co.kr/column, written for the ARTHEUS core persona: 연극영화과 재학 20대(주체적·도전적·이지적·합리적, 산업과 제작의 기준을 앎) — see branding/brand-brief.md section 2; still readable for 입시생.
 - Follow the project skills in .claude/skills (content-pipeline, content-brief, content-write, content-audit, content-design) and tools/geo-seo/references/*.md. Read content/geo-seo.config.json first.
 - Run python with \`${PY}\` exactly as the skills show (e.g. \`${PY} tools/geo-seo/scripts/seo_lint.py ...\`).
 - You run headless: never ask the user questions; put open questions under "확인 필요" in your final reply.
@@ -97,11 +97,21 @@ const PUBLISH_PATHS = ['src', 'public', 'content/column', 'content/style', 'cont
   'studio', 'tools', '.claude', '.github', 'server/lms', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'postcss.config.mjs', 'CLAUDE.md', 'AGENTS.md', '.agents', 'branding', 'README.md'];
 const BLOCK_PATHS = /^(\.studio|server\/data|content\/data|\.env)|(^|\/)\.env|\.(csv|xlsx|sqlite|db|pem|key)$/i;
 const SECRET_RE = /(sk-ant-[A-Za-z0-9_-]{10,}|EAA[A-Za-z0-9]{40,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY|(api[_-]?secret|apiKey|access[_-]?token)\s*[:=]\s*['"][A-Za-z0-9_\-]{24,}['"])/;
+// 발행 전 칼럼 초안은 Mac에만 (2026-12-05 결정): status 가 published 가 아닌 칼럼 폴더는 사이트 발행에서 뺌.
+// tools/geo-seo/scripts/lib/mdkit.py 의 parse_frontmatter 와 같은 규칙(앞머리 안 `status:` 마지막 값, 따옴표·대소문자 무시)
+function isDraftColumn(root: string, f: string) {
+  const m = f.match(/^content\/column\/([^/]+)\//); if (!m) return false;
+  let text = ''; try { text = fs.readFileSync(path.join(root, 'content', 'column', m[1], 'article.md'), 'utf8'); } catch { return true; }
+  const fm = text.startsWith('---') ? text.match(/^---\s*\n([\s\S]*?)\n---\s*(?:\n|$)/) : null;
+  const vals = fm ? [...fm[1].matchAll(/^status:\s*(.*)$/gm)].map((x) => x[1].trim().replace(/^["']|["']$/g, '').toLowerCase()) : [];
+  return vals[vals.length - 1] !== 'published';
+}
 function siteChanges(root: string) {
   const st = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.quotepath=false', 'status', '--porcelain', '-uall'], { cwd: root, encoding: 'utf8' }).stdout || '';
   const all = st.split('\n').filter(Boolean).map((l) => ({ code: l.slice(0, 2).trim(), path: l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop()! }));
   const inScope = (f: string) => PUBLISH_PATHS.some((p) => f === p || f.startsWith(p + '/'));
-  return { files: all.filter((f) => inScope(f.path) && !BLOCK_PATHS.test(f.path)), skipped: all.filter((f) => !inScope(f.path) || BLOCK_PATHS.test(f.path)) };
+  const ok = (f: { path: string }) => inScope(f.path) && !BLOCK_PATHS.test(f.path) && !isDraftColumn(root, f.path);
+  return { files: all.filter(ok), skipped: all.filter((f) => !ok(f)) };
 }
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

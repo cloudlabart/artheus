@@ -68,6 +68,29 @@ if (flag('--install') || flag('--uninstall')) {
   process.exit(r.status ?? 1);
 }
 
+/* ── 발행 전 칼럼 초안은 Mac에만 (2026-12-05 결정) ──
+   초안은 커밋·push 하지 않고 이 Mac의 원래 저장소 content/column/<slug>/ 에 둔다(스튜디오 칼럼 탭에서 보임).
+   다음 루프는 그 초안을 작업 폴더로 가져와 이어서 쓴다. 발행 여부 판단은 mdkit 과 같은 규칙 */
+const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
+const colDir = (base) => path.join(base, 'content', 'column');
+function statusOfText(t) {
+  const fm = t && t.startsWith('---') ? t.match(/^---\s*\n([\s\S]*?)\n---\s*(?:\n|$)/) : null;
+  const v = fm ? [...fm[1].matchAll(/^status:\s*(.*)$/gm)].map((x) => x[1].trim().replace(/^["']|["']$/g, '').toLowerCase()) : [];
+  return v[v.length - 1] || '';
+}
+const statusOf = (file) => { try { return statusOfText(fs.readFileSync(file, 'utf8')); } catch { return ''; } };
+const noLinks = (src) => !fs.lstatSync(src).isSymbolicLink();
+function draftsIn() {
+  if (!fs.existsSync(colDir(root))) return 0;
+  let n = 0;
+  for (const slug of fs.readdirSync(colDir(root)).filter((x) => SLUG.test(x))) {
+    const src = path.join(colDir(root), slug);
+    if (!fs.lstatSync(src).isDirectory() || statusOf(path.join(src, 'article.md')) === 'published') continue;
+    fs.cpSync(src, path.join(colDir(WT), slug), { recursive: true, force: true, filter: noLinks }); n++;
+  }
+  return n;
+}
+
 /* ── 1. 작업 폴더 준비 ── */
 function prepare() {
   git(['fetch', '-q', 'origin'], root);
@@ -84,6 +107,7 @@ function prepare() {
   if (git(['merge', '-q', '--no-edit', 'origin/main']).status !== 0) { git(['merge', '--abort']); log('main과 충돌 — 이번에는 main을 합치지 않고 진행'); }
   const nm = path.join(WT, 'node_modules');
   if (!fs.existsSync(nm) && fs.existsSync(path.join(root, 'node_modules'))) fs.symlinkSync(path.join(root, 'node_modules'), nm, 'dir');
+  const n = draftsIn(); if (n) log(`Mac의 칼럼 초안 ${n}개를 작업 폴더로 가져왔습니다.`);
   return must(git(['rev-parse', 'HEAD']), 'HEAD');
 }
 
@@ -163,6 +187,20 @@ if st(meta) == 'published' and st(bm) != 'published':
     const r = spawnSync('python3', ['-I', '-c', DRAFT_PY, abs, path.join(root, 'tools', 'geo-seo', 'scripts', 'lib')], { input: git(['show', `${base}:${f}`]).stdout || '', encoding: 'utf8' });
     if (r.status !== 0) { fs.rmSync(abs, { force: true }); note(`${f} 를 읽지 못해 이번 변경에서 뺐습니다.`); }
     else if (r.stdout.includes('reverted')) note(`${f} 를 draft 로 되돌림(발행은 사용자만).`);
+  }
+  // 초안 칼럼 폴더는 커밋하지 않고 Mac의 원래 저장소로 옮김 (이미 발행된 칼럼의 수정은 그대로 커밋 흐름)
+  const touched = new Set(git(['status', '--porcelain', '-uall', '--', 'content/column']).stdout.split('\n').filter(Boolean)
+    .map((l) => l.slice(3).split(' -> ').pop().split('/')[2]).filter((x) => x && SLUG.test(x)));
+  for (const slug of touched) {
+    const rel = `content/column/${slug}`;
+    if (statusOfText(git(['show', `${base}:${rel}/article.md`]).stdout) === 'published') continue;
+    const src = path.join(WT, rel), dst = path.join(root, rel);
+    if (fs.existsSync(path.join(src, 'article.md')) && statusOf(path.join(src, 'article.md')) !== 'published') {
+      if (fs.existsSync(dst)) fs.cpSync(dst, path.join(root, '.studio', 'column-draft-backup', today, slug), { recursive: true, force: true, filter: noLinks });
+      fs.cpSync(src, dst, { recursive: true, force: true, filter: noLinks });
+      note(`칼럼 초안 ${slug} 은 이 Mac의 ${rel}/ 에만 저장했습니다(발행 전 비공개, 스튜디오 칼럼 탭에서 보임).`);
+    }
+    git(['checkout', '-q', base, '--', rel]); git(['clean', '-fdq', '--', rel]);
   }
   const outside = git(['status', '--porcelain', '-uall']).stdout.split('\n').filter(Boolean).map((l) => l.slice(3).split(' -> ').pop())
     .filter((f) => !f.startsWith('.loop-data/') && !ALLOWED.some((p) => f === p || f.startsWith(p + '/')));
