@@ -15,13 +15,6 @@ export function VisionPage() {
     try { const v = (content as any).vision_timeline; if (Array.isArray(v)) return v; return JSON.parse(v); } catch { return []; }
   })();
 
-  const stats = [
-    { num: content.vision_stat1_num, label: content.vision_stat1_label },
-    { num: content.vision_stat2_num, label: content.vision_stat2_label },
-    { num: content.vision_stat3_num, label: content.vision_stat3_label },
-    { num: content.vision_stat4_num, label: content.vision_stat4_label },
-  ];
-
   const values = [
     { title: content.vision_value1_title, desc: content.vision_value1_desc },
     { title: content.vision_value2_title, desc: content.vision_value2_desc },
@@ -94,32 +87,6 @@ export function VisionPage() {
             <div className="w-px h-8 bg-gradient-to-b from-[#A9C5D9]/30 to-transparent" />
           </div>
         </motion.div>
-      </section>
-
-
-      {/* ═══ 2. 스탯 바 — 에디토리얼 스트라이프 ═══ */}
-      <section className="border-y border-[#7BBDD8]/10">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
-          <dl className="grid grid-cols-2 md:grid-cols-4">
-            {stats.map((s, i) => (
-              <motion.div
-                key={i}
-                initial={{ y: 16 }}
-                whileInView={{ y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08, duration: 0.55 }}
-                className={`text-center py-10 sm:py-14 ${i > 0 ? 'border-l border-[#7BBDD8]/10' : ''}`}
-              >
-                <dd className="text-[clamp(2rem,5vw,3.5rem)] font-black tracking-[-0.04em] text-[#F3F0EA] leading-none">
-                  {s.num}
-                </dd>
-                <dt className="keep-ko block mt-2 text-[10px] font-bold text-[#A9C5D9]/45 tracking-[0.15em] uppercase mt-3">
-                  {s.label}
-                </dt>
-              </motion.div>
-            ))}
-          </dl>
-        </div>
       </section>
 
 
@@ -266,7 +233,7 @@ export function VisionPage() {
           </h2>
           <div className="w-6 h-px bg-[#7BBDD8]/20 mx-auto my-6" />
           <p className="keep-ko text-sm sm:text-base leading-[1.75] text-[#8CADC8]/55">
-            인스타그램 DM으로 상담을 시작할 수 있습니다.
+            카카오톡 채널로 상담을 시작할 수 있습니다.
           </p>
           <div className="mt-10 flex justify-center">
             <InstagramConsultButton

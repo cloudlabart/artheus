@@ -81,7 +81,7 @@ export function ContactPage() {
           >
             <span className="court-label block mb-4">Consultation</span>
             <h2 className="keep-ko text-2xl sm:text-3xl font-black text-[#F3F0EA] leading-[1.2]">
-              인스타그램 DM으로
+              카카오톡 채널로
               <br />
               편하게 상담하세요.
             </h2>

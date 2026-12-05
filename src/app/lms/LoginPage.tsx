@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { homeFor, useAuth } from '../contexts/AuthContext';
 import { api, ROLE_LABEL } from './api';
 import { Btn, ErrorBox, Field, inputCls } from './ui';
-import { INSTAGRAM_URL } from '../data/siteLinks';
+import { CONSULT_URL } from '../data/siteLinks';
 
 export function LoginPage() {
   const [params] = useSearchParams();
@@ -56,7 +56,7 @@ export function LoginPage() {
       </form>
       {!invite && (
         <p className="keep-ko mt-6 text-sm text-[#5B7285]">
-          계정이 없거나 비밀번호를 잊었다면 학원에 새 초대 링크를 요청하세요. <a className="text-[#2D5E88] underline" href={INSTAGRAM_URL} target="_blank" rel="noopener">인스타그램 DM 문의</a>
+          계정이 없거나 비밀번호를 잊었다면 학원에 새 초대 링크를 요청하세요. <a className="text-[#2D5E88] underline" href={CONSULT_URL} target="_blank" rel="noopener">카카오톡 문의</a>
         </p>
       )}
     </section>

@@ -99,7 +99,7 @@ export function LabPage() {
           <span className="court-label block mb-4">Get Started</span>
           <h2 className="keep-ko text-3xl sm:text-[40px] font-black leading-[1.15] tracking-[-0.03em] text-[#F3F0EA]">LAB에 대해 더 알고 싶다면</h2>
           <div className="w-16 h-0.5 bg-[#A9C5D9]/25 mx-auto my-6" />
-          <p className="keep-ko text-base leading-[1.75] text-[#8CADC8]/70">인스타그램 DM으로 문의해 주세요.</p>
+          <p className="keep-ko text-base leading-[1.75] text-[#8CADC8]/70">카카오톡 채널로 문의해 주세요.</p>
           <div className="mt-8 flex justify-center">
             <InstagramConsultButton location="lab_cta" label="문의하기" tone="on-blue" className="px-8 py-3.5 !bg-[#F3F0EA] !text-[#132B3F] hover:!bg-white" />
           </div>
