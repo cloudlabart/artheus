@@ -16,9 +16,7 @@ on:
         options: [auto, claude, codex]
         default: auto
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: brand-loop
@@ -28,16 +26,25 @@ env:
   BRANCH: brand-loop
   HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
   HAS_CODEX: ${{ secrets.OPENAI_API_KEY != '' }}
+  # 에이전트 결과 중 올릴 수 있는 경로 (그 밖은 버림)
+  ALLOWED: branding content/column content/audits content/plan.md src public/images/gen
 
 jobs:
-  loop:
+  # 1) 에이전트 작업: 저장소 쓰기 권한 없음. 결과는 허용 경로만 묶어 artifact 로 넘김
+  work:
     runs-on: ubuntu-latest
     timeout-minutes: 100
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      maker: ${{ steps.role.outputs.maker }}
+      pr: ${{ steps.role.outputs.pr }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false   # 에이전트가 도는 동안 저장소 쓰기 토큰이 디스크에 없게. push 는 마지막 단계에서만
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -50,22 +57,15 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: 루프 브랜치 준비 (지난 작업 위에서 이어감)
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: 루프 브랜치 위에서 시작 (지난 작업 이어감 — publish 잡도 같은 방법으로 준비)
         run: |
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch -q origin main "$BRANCH" 2>/dev/null \
-            || git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch -q origin main
-          git config user.name "artheus-brand-loop"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "artheus-brand-loop"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git rev-parse -q --verify "refs/remotes/origin/$BRANCH" >/dev/null; then
-            git checkout -B "$BRANCH" "origin/$BRANCH"
-            git merge --no-edit origin/main || { git merge --abort; echo "main과 충돌 — 이번에는 main을 합치지 않고 진행"; }
+            git checkout -q -B "$BRANCH" "origin/$BRANCH"
+            git merge -q --no-edit origin/main || { git merge --abort; echo "main과 충돌 — 이번에는 main을 합치지 않고 진행"; }
           else
-            git checkout -b "$BRANCH"
+            git checkout -q -B "$BRANCH" origin/main
           fi
-          git rev-parse HEAD > /tmp/loop-base
-          cp .git/config /tmp/git-config.bak   # 에이전트가 .git 을 건드려도 뒤에서 원래대로 되돌림
 
       - name: 역할 정하기 · 사용자 평가(PR 댓글) 모으기
         id: role
@@ -137,51 +137,91 @@ jobs:
           prompt: |
             branding/loop/review.md 를 읽고 그대로 수행하세요. 당신의 이름: Codex. 만든 쪽: ${{ steps.role.outputs.maker }}.
 
-      - name: 지킴이 — 허용 경로만, 발행 금지, 빌드 확인
-        id: guard
+      - name: 결과 묶기 (허용 경로만)
         run: |
-          set -u
-          # 에이전트가 실행 코드·설정·git 설정을 바꿨어도 빌드·커밋 전에 원래대로 (빌드가 그 코드를 실행하지 않게)
-          cp /tmp/git-config.bak .git/config; rm -rf .git/hooks; mkdir .git/hooks
-          git -c core.hooksPath=/dev/null checkout HEAD -- package.json package-lock.json vite.config.ts tsconfig.json postcss.config.mjs index.html tools studio server .github .claude .agents content/style 2>/dev/null || true
-          git -c core.hooksPath=/dev/null clean -fdq -- tools studio server .github .claude content/style
-          npm ci --no-audit --no-fund --ignore-scripts > /dev/null
-          note() { printf '\n%s\n' "$1" >> branding/loop/last-run.md; }
-          mkdir -p branding/loop; touch branding/loop/last-run.md
-          if grep -q "판정: *BLOCK" branding/loop/last-run.md; then
-            echo "blocked=1" >> "$GITHUB_OUTPUT"; note "> 지킴이: 검토 판정 BLOCK — 이번 루프는 보고서만 올립니다."; exit 0
+          mkdir -p /tmp/out branding/loop; touch branding/loop/last-run.md
+          if grep -q "판정: *BLOCK" branding/loop/last-run.md; then set -- branding/loop/last-run.md branding/reviews; else set -- $ALLOWED; fi
+          for p in "$@"; do [ -e "$p" ] && cp -a --parents "$p" /tmp/out/; done
+          tar -C /tmp/out -cf /tmp/result.tar .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loop-result
+          path: /tmp/result.tar
+          retention-days: 7
+
+  # 2) 올리기: 깨끗한 새 체크아웃에서 결과를 검사해 넣고, 빌드 확인 후 push. 에이전트 코드는 여기서 실행되지 않음
+  publish:
+    needs: work
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 같은 기준 만들기 (brand-loop + main)
+        run: |
+          git config user.name "artheus-brand-loop"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse -q --verify "refs/remotes/origin/$BRANCH" >/dev/null; then
+            git checkout -q -B "$BRANCH" "origin/$BRANCH"; git merge -q --no-edit origin/main || git merge --abort
+          else git checkout -q -B "$BRANCH" origin/main; fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: loop-result
+          path: /tmp/in
+
+      - name: 결과 검사 · 넣기
+        run: |
+          set -eu
+          mkdir /tmp/res && tar -C /tmp/res -xf /tmp/in/result.tar
+          # 링크·장치 파일 금지, 허용 경로 밖 금지
+          if [ -n "$(find /tmp/res ! -type f ! -type d)" ]; then echo "파일·폴더가 아닌 항목이 있어 중단"; exit 1; fi
+          ( cd /tmp/res && find . -type f | sed 's#^\./##' ) > /tmp/files
+          while read -r f; do ok=0; for p in $ALLOWED; do case "$f" in "$p"|"$p"/*) ok=1;; esac; done; [ $ok = 1 ] || { echo "허용 밖 경로: $f"; exit 1; }; done < /tmp/files
+          if grep -q "판정: *BLOCK" /tmp/res/branding/loop/last-run.md 2>/dev/null; then cp -a /tmp/res/branding/. branding/  # 보고서·평가만 덮어씀
+          else
+            for p in $ALLOWED; do rm -rf -- "$p"; [ -e "/tmp/res/$p" ] && { mkdir -p "$(dirname "$p")"; cp -a "/tmp/res/$p" "$p"; }; done
           fi
+          note() { printf '\n%s\n' "$1" >> branding/loop/last-run.md; }
           # 초안이던 칼럼이 published 로 바뀌었으면 되돌림 (발행은 사용자만)
-          for f in $(git diff --name-only HEAD -- 'content/column/*/article.md'; git ls-files --others --exclude-standard -- 'content/column/*/article.md'); do
+          for f in content/column/*/article.md; do
             [ -f "$f" ] || continue
             if grep -q '^status: *published' "$f" && ! git show "HEAD:$f" 2>/dev/null | grep -q '^status: *published'; then
               sed -i 's/^status: *published/status: draft/' "$f"; note "> 지킴이: $f 를 draft 로 되돌림(발행은 사용자만)."
             fi
           done
+
+      - name: 빌드 확인
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts > /dev/null
           if ! npm run build > /tmp/build.log 2>&1; then
-            git checkout HEAD -- src public/images/gen 2>/dev/null || true
-            git clean -fdq -- src
-            note "> 지킴이: 빌드 실패로 사이트 변경(src)을 이번 루프에서 뺐습니다. $(tail -n 3 /tmp/build.log | tr '\n' ' ')"
+            git checkout HEAD -- src public/images/gen 2>/dev/null; git clean -fdq -- src public/images/gen
+            printf '\n> 지킴이: 빌드 실패로 사이트 변경(src)을 이번 루프에서 뺐습니다. %s\n' "$(tail -n 3 /tmp/build.log | tr '\n' ' ')" >> branding/loop/last-run.md
           fi
 
       - name: 올리기 (brand-loop 브랜치 + PR)
         env:
           GH_TOKEN: ${{ github.token }}
-          MAKER: ${{ steps.role.outputs.maker }}
-          PR: ${{ steps.role.outputs.pr }}
-          BLOCKED: ${{ steps.guard.outputs.blocked }}
+          MAKER: ${{ needs.work.outputs.maker }}
+          PR: ${{ needs.work.outputs.pr }}
         run: |
-          if [ "$BLOCKED" = 1 ]; then
-            git add -- branding/loop/last-run.md branding/reviews
-          else
-            # 허용 경로만 올림 — 그 밖(voice.md, studio/, tools/, .github/ 등)의 변경은 버려짐
-            for p in branding content/column content/audits content/plan.md src public/images/gen; do [ -e "$p" ] && git add -A -- "$p"; done
-          fi
-          if git diff --cached --quiet; then echo "올릴 변경 없음"; else
-            git -c core.hooksPath=/dev/null commit -qm "브랜드 루프 $(date +%F) (만든 쪽: $MAKER)"
-            git -c core.hooksPath=/dev/null -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q origin "HEAD:$BRANCH"
-          fi
-          if [ -z "$PR" ] && gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" >/dev/null 2>&1; then
+          git config user.name "artheus-brand-loop"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for p in $ALLOWED; do git add -A -- "$p" 2>/dev/null || true; done
+          if git diff --cached --quiet; then echo "올릴 변경 없음"; exit 0; fi
+          git commit -qm "브랜드 루프 $(date +%F) (만든 쪽: $MAKER)"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q origin "HEAD:refs/heads/$BRANCH"
+          if [ -z "$PR" ]; then
             gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="브랜드 성장 루프 (자동)" -f head="$BRANCH" -f base=main \
               -f body="Claude Code와 Codex가 branding/strategy.md 를 따라 쌓는 작업입니다. 최신 보고: branding/loop/last-run.md
           평가는 이 PR에 댓글로 남겨 주세요(다음 루프가 읽습니다). 병합하면 사이트·저장소에 반영됩니다."
