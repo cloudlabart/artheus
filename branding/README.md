@@ -41,7 +41,7 @@ Codex와 Claude Code가 아터스 브랜딩 세부 작업을 나눠 하고 서�
 | 필요한 것 | 지금 상태 |
 |---|---|
 | Codex가 프로젝트 스킬 쓰기 | `.agents/skills` → `.claude/skills` 링크로 해결 |
-| Codex가 스튜디오 작업실 쓰기 | 모델 선택에 **GPT (Codex)** 추가. 사용자의 Mac에 Codex CLI 설치·로그인 필요 |
+| Codex가 스튜디오 작업실 쓰기 | 모델 선택에 **GPT (Codex)** 추가. 사용자의 Mac에 Codex CLI 설치·로그인 필요. 보안상 셸 인터넷이 꺼져 있어 이미지 생성은 Claude 작업으로 |
 | GPT 이미지 생성 | 이미 있음: 스튜디오 › 설정 › 이미지 생성에 OpenAI 키를 넣으면 `gen-image.mjs --provider openai` |
 | Claude 계정 문서 | Codex는 열 수 없음 → `brand-brief.md`에 옮겨 둠. 원문이 더 필요하면 Claude Code에게 요약 요청 |
 | 스튜디오 화면 | 사용자의 Mac에서만 열림(localhost). 클라우드 에이전트는 코드로만 작업 |

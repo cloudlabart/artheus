@@ -573,9 +573,10 @@ export function artheusStudio(): Plugin {
           const resumeId = typeof body.sessionId === 'string' && /^\w[\w-]{0,99}$/.test(body.sessionId) ? body.sessionId : ''; // '-'로 시작하면 CLI 옵션으로 읽힘
           let args: string[];
           if (engine === 'codex') {
-            // 쓰기는 작업 폴더 안만. 셸 네트워크는 이미지 생성(gen-image.mjs)이 필요한 페이지 작업만 허용(칼럼 웹 검색은 모델 쪽 도구라 불필요). 로그인·모델은 ~/.codex 설정을 따름
+            // 쓰기는 허용 폴더만, 셸 네트워크는 끔(키가 든 .studio/config 를 읽을 수 있어 유출 경로를 막음). 칼럼 웹 검색은 모델 쪽 도구라 됨.
+            // shortcut: Codex 작업에서는 이미지 생성(gen-image.mjs) 불가, 필요하면 Claude 작업이나 설정 › 이미지로
             const dirs = CODEX_DIRS[kind]; for (const d of [dirs.cwd, ...dirs.extra]) fs.mkdirSync(path.join(root, d), { recursive: true });
-            const cfg = ['--json', '-c', 'sandbox_mode="workspace-write"', '-c', `sandbox_workspace_write.writable_roots=${JSON.stringify(dirs.extra.map((d) => path.join(root, d)))}`, '-c', `sandbox_workspace_write.network_access=${kind === 'page'}`, '-c', 'approval_policy="never"', ...(kind === 'column' ? ['-c', 'web_search="live"'] : []), ...attachments.flatMap((a: any) => ['-i', a.path])];
+            const cfg = ['--json', '-c', 'sandbox_mode="workspace-write"', '-c', `sandbox_workspace_write.writable_roots=${JSON.stringify(dirs.extra.map((d) => path.join(root, d)))}`, '-c', 'sandbox_workspace_write.network_access=false', '-c', 'approval_policy="never"', ...(kind === 'column' ? ['-c', 'web_search="live"'] : []), ...attachments.flatMap((a: any) => ['-i', a.path])];
             args = resumeId ? ['exec', 'resume', ...cfg, '--', resumeId, '-'] : ['exec', ...cfg, '--', '-'];
           } else {
             args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',

@@ -23,7 +23,7 @@
 ## 아터스 스튜디오 (`studio/`)
 - 사용자의 Mac에서 `npm run dev` → http://localhost:5173/__studio 로 여는 운영·작업 도구입니다(이 컴퓨터에서만 열림). 클라우드 Codex·Claude는 화면을 열 수 없고, 코드만 읽고 고칠 수 있습니다.
 - 작업실(페이지·칼럼 탭)의 모델 선택에서 **GPT (Codex)** 를 고르면 그 작업을 이 컴퓨터의 Codex CLI(`codex exec`)가 합니다. 미리 한 번 `npm install -g @openai/codex` → `codex login` 이 필요합니다. 매니저 탭은 Claude Code 전용입니다.
-- Codex 작업은 샌드박스가 허용 폴더(페이지: `src/`·`public/images/gen/`, 칼럼: `content/column/`·`content/audits/`)에만 쓰게 막습니다. `studio/`·`tools/`·`package.json`·`.studio/config` 등은 쓸 수 없습니다. 셸 인터넷 접속은 이미지 생성이 필요한 페이지 작업에만 열립니다.
+- Codex 작업은 샌드박스가 허용 폴더(페이지: `src/`·`public/images/gen/`, 칼럼: `content/column/`·`content/audits/`)에만 쓰게 막습니다. `studio/`·`tools/`·`package.json`·`.studio/config` 등은 쓸 수 없습니다. 셸 인터넷 접속은 꺼져 있어 Codex 작업에서는 이미지 생성(`gen-image.mjs`)을 못 합니다(그건 Claude 작업으로).
 - `studio/`는 사이트 작업 중에는 고치지 않습니다. 스튜디오 자체를 고치는 작업은 `branding/HANDOFF.md`에 따로 올립니다.
 
 ## 절대 하지 않는 것
