@@ -9,6 +9,8 @@
 4. `content/style/voice.md`, `tools/studio/brand-visual.md`, `content/reports/latest.json`(있으면)
 5. `branding/plan.md` — 브랜딩 기본 계획(층·순서·담당). 스프린트는 이 순서를 따릅니다.
 6. `.loop-data/channels.md` — 인스타·유튜브·네이버·카카오 채널 현황(루프가 매번 읽어 옴). **숫자는 판단 근거로만, 저장소 파일에 옮겨 적지 않습니다.**
+7. `.loop-data/lessons/` — 배준우 수업 요약(`digest.md`)과 아터스 연기론 원고(`actor-philosophy.md`). *Class* 시리즈와 모든 칼럼의 관점은 여기서 출발합니다. **연기론 원고를 길게 옮겨 적지 말고(내부 자산), 수강생 이야기는 쓰지 않습니다.** 연기론에 없는 주장을 아터스의 입장처럼 쓰지 않습니다.
+8. `branding/tasks/2026-12-expression-system/report.md` — 썸네일·릴스 커버의 조합 규칙. 칼럼을 만들면 릴스 대본·커버 문장까지 같이 만듭니다.
 
 ## 2. 평가 반영
 - 지난 루프 뒤에 새 사용자 평가가 있으면 먼저 `strategy.md`의 우선순위·스프린트를 고치고, 정해진 것은 "결정 기록"과 `brand-brief.md`에 옮깁니다.

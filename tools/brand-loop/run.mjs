@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectChannels } from './channels.mjs';
+import { processLessons } from '../lessons/run.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
@@ -220,6 +221,9 @@ try {
   const base = prepare();
   const slug = repoSlug(); const pr = openPr(slug);
   collectReviews(slug, pr);
+  // 수업 녹음: 새 녹음이 있으면 먼저 받아쓰고 정리(.studio/lessons, 저장소 밖). 루프에는 요약·연기론만 읽기용으로 복사
+  try { const l = processLessons([]); log(`수업 녹음: ${l.done}개 — ${l.note}`); } catch (e) { log(`수업 녹음 처리 실패: ${e.message}`); }
+  for (const f of ['digest.md', 'actor-philosophy.md']) { const src = path.join(root, '.studio', 'lessons', f); if (fs.existsSync(src)) { fs.mkdirSync(path.join(WT, '.loop-data', 'lessons'), { recursive: true }); fs.copyFileSync(src, path.join(WT, '.loop-data', 'lessons', f)); } }
   try { await collectChannels(root, path.join(WT, '.loop-data'), LOGS); log('채널 현황을 읽었습니다(.loop-data/channels.md).'); } catch (e) { log(`채널 현황 읽기 실패: ${e.message}`); }
   runAgent(maker, 'make', reviewer);
   checkWorktree();
