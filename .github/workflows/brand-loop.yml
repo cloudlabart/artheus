@@ -150,9 +150,36 @@ jobs:
           path: /tmp/result.tar
           retention-days: 7
 
-  # 2) 올리기: 깨끗한 새 체크아웃에서 결과를 검사해 넣고, 빌드 확인 후 push. 에이전트 코드는 여기서 실행되지 않음
-  publish:
+  # 2) 빌드 확인: 권한 없음. 에이전트가 고친 src 를 빌드해 보고 통과 여부만 넘김
+  buildcheck:
     needs: work
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    outputs:
+      ok: ${{ steps.b.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: loop-result
+          path: /tmp/in
+      - id: b
+        run: |
+          mkdir /tmp/res && tar -C /tmp/res -xf /tmp/in/result.tar
+          if [ -d /tmp/res/src ]; then rm -rf src && cp -a /tmp/res/src src; fi
+          npm ci --no-audit --no-fund --ignore-scripts > /dev/null
+          if npm run build > /tmp/build.log 2>&1; then echo "ok=1" >> "$GITHUB_OUTPUT"; else tail -n 20 /tmp/build.log; echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+
+  # 3) 올리기: 깨끗한 새 체크아웃에서 결과를 검사해 넣고, 빌드 확인 후 push. 에이전트 코드는 여기서 실행되지 않음
+  publish:
+    needs: [work, buildcheck]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -170,11 +197,6 @@ jobs:
           if git rev-parse -q --verify "refs/remotes/origin/$BRANCH" >/dev/null; then
             git checkout -q -B "$BRANCH" "origin/$BRANCH"; git merge -q --no-edit origin/main || git merge --abort
           else git checkout -q -B "$BRANCH" origin/main; fi
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
 
       - uses: actions/download-artifact@v4
         with:
@@ -202,13 +224,12 @@ jobs:
             fi
           done
 
-      - name: 빌드 확인
+      - name: 빌드 실패면 사이트 변경 빼기 (빌드는 권한 없는 buildcheck 잡에서 함 — 여기서는 에이전트 코드를 실행하지 않음)
+        if: needs.buildcheck.outputs.ok != '1'
         run: |
-          npm ci --no-audit --no-fund --ignore-scripts > /dev/null
-          if ! npm run build > /tmp/build.log 2>&1; then
-            git checkout HEAD -- src public/images/gen 2>/dev/null; git clean -fdq -- src public/images/gen
-            printf '\n> 지킴이: 빌드 실패로 사이트 변경(src)을 이번 루프에서 뺐습니다. %s\n' "$(tail -n 3 /tmp/build.log | tr '\n' ' ')" >> branding/loop/last-run.md
-          fi
+          git -c core.hooksPath=/dev/null checkout HEAD -- src public/images/gen 2>/dev/null || true
+          git -c core.hooksPath=/dev/null clean -fdq -- src public/images/gen
+          printf '\n> 지킴이: 빌드 실패로 사이트 변경(src)을 이번 루프에서 뺐습니다(buildcheck 잡 로그 참고).\n' >> branding/loop/last-run.md
 
       - name: 올리기 (brand-loop 브랜치 + PR)
         env:
@@ -219,8 +240,8 @@ jobs:
           git config user.name "artheus-brand-loop"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for p in $ALLOWED; do git add -A -- "$p" 2>/dev/null || true; done
           if git diff --cached --quiet; then echo "올릴 변경 없음"; exit 0; fi
-          git commit -qm "브랜드 루프 $(date +%F) (만든 쪽: $MAKER)"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q origin "HEAD:refs/heads/$BRANCH"
+          git -c core.hooksPath=/dev/null commit -qm "브랜드 루프 $(date +%F) (만든 쪽: $MAKER)"
+          git -c core.hooksPath=/dev/null -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q origin "HEAD:refs/heads/$BRANCH"
           if [ -z "$PR" ]; then
             gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="브랜드 성장 루프 (자동)" -f head="$BRANCH" -f base=main \
               -f body="Claude Code와 Codex가 branding/strategy.md 를 따라 쌓는 작업입니다. 최신 보고: branding/loop/last-run.md
