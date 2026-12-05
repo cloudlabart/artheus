@@ -8,7 +8,8 @@ API 키를 따로 쓰지 않습니다. 이 Mac에 로그인된 **Claude Code(`cl
 2. 주마다 번갈아 한쪽이 **만들고**(`loop/make.md`), 다른 쪽이 **검토합니다**(`loop/review.md`). `strategy.md` 스프린트의 다음 작업 하나를 끝내고 전략·작업판·보고서(`loop/last-run.md`)를 고칩니다.
 3. 작업은 따로 떼어 둔 작업 폴더(`.studio/brand-loop`, 브랜치 `brand-loop`)에서 해서, 지금 열어 둔 파일이나 스튜디오 작업과 섞이지 않습니다.
 4. 결과는 GitHub의 `brand-loop` 브랜치로 올라가고 PR 하나("브랜드 성장 루프")로 보입니다(`gh`가 설치·로그인돼 있으면 PR도 자동으로 만듭니다). **평가는 그 PR에 댓글로**, 좋으면 병합. 다음 루프는 평가부터 읽습니다.
-5. 지킴이: 허용 경로(`branding/`, `content/column/`·`audits/`·`plan.md`, `src/`, `public/images/gen/`) 밖 변경은 버리고, 칼럼 발행은 초안으로 되돌리고, 빌드가 깨지면 사이트 변경을 뺍니다. 검토 판정이 BLOCK이면 보고서만 남깁니다. 외부 게시는 하지 않습니다.
+5. 지킴이: 허용 경로(`branding/`, `content/column/`·`audits/`·`plan.md`, `src/`, `public/images/gen/`) 밖 변경은 버리고, 칼럼 발행은 초안으로 되돌리고, 빌드가 깨지면 사이트 변경을 뺍니다. 검토 판정이 BLOCK이면 보고서만 남깁니다. **칼럼 초안은 커밋하지 않고 이 Mac의 `content/column/`에만 둡니다**(발행 전 비공개).
+5-1. **인스타그램 완전 자동 게시**: 에이전트가 `branding/social/outbox/`에 게시물을 만들면, 루프가 카드를 그리고(`tools/social/social.mjs`) 하루 1개씩 인스타그램에 올립니다. 금지 표현·키·조합(B·D만) 검사를 통과한 것만 올라가고, 기록은 `.studio/social-log.json`. 필요: 스튜디오 › 설정 › 인스타그램 토큰에 **게시 권한**(instagram_content_publish 또는 instagram_business_content_publish). 멈추려면 `npm run brand-loop -- --no-social`.
 6. 기록: `.studio/brand-loop-logs/<날짜>.log`. 둘 중 하나만 설치돼 있으면 그쪽이 두 역할을 다 합니다.
 
 ## 폴더

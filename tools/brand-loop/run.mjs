@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectChannels } from './channels.mjs';
 import { processLessons } from '../lessons/run.mjs';
+import { validatePost, renderPost, publishPost, socialLog } from '../social/social.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
@@ -189,8 +190,12 @@ if st(meta) == 'published' and st(bm) != 'published':
     else if (r.stdout.includes('reverted')) note(`${f} 를 draft 로 되돌림(발행은 사용자만).`);
   }
   // 초안 칼럼 폴더는 커밋하지 않고 Mac의 원래 저장소로 옮김 (이미 발행된 칼럼의 수정은 그대로 커밋 흐름)
-  const touched = new Set(git(['status', '--porcelain', '-uall', '--', 'content/column']).stdout.split('\n').filter(Boolean)
-    .map((l) => l.slice(3).split(' -> ').pop().split('/')[2]).filter((x) => x && SLUG.test(x)));
+  const colPaths = git(['status', '--porcelain', '-uall', '--', 'content/column']).stdout.split('\n').filter(Boolean).map((l) => l.slice(3).split(' -> ').pop().replace(/^"|"$/g, ''));
+  // 칼럼 폴더(content/column/<slug>/…)가 아닌 변경은 초안 검사를 받을 수 없으니 버림
+  const stray = colPaths.filter((f) => { const p = f.split('/'); return p.length < 4 || !SLUG.test(p[2]); });
+  for (const f of stray) { git(['checkout', '-q', base, '--', f]); git(['clean', '-fdq', '--', f]); }
+  if (stray.length) note(`칼럼 폴더 규칙(content/column/<소문자-slug>/)에 맞지 않는 변경은 버렸습니다: ${stray.slice(0, 5).join(', ')}`);
+  const touched = new Set(colPaths.filter((f) => !stray.includes(f)).map((f) => f.split('/')[2]));
   for (const slug of touched) {
     const rel = `content/column/${slug}`;
     if (statusOfText(git(['show', `${base}:${rel}/article.md`]).stdout) === 'published') continue;
@@ -273,16 +278,47 @@ try {
   checkWorktree();
   const committed = guard(maker, base);
 
-  if (committed && !flag('--no-push')) {
+  // 인스타그램 자동 게시 준비: 아직 안 올린 첫 게시물의 카드를 그려 커밋에 더함 (하루 1개)
+  const social = socialLog(root);
+  let toPost = null;
+  if (!flag('--no-social') && !social.postedToday(today)) {
+    const outbox = path.join(WT, 'branding', 'social', 'outbox');
+    for (const name of fs.existsSync(outbox) ? fs.readdirSync(outbox).sort() : []) {
+      const dir = path.join(outbox, name); const pj = path.join(dir, 'post.json');
+      if (!/^[\w.-]+$/.test(name) || social.posted(name) || !fs.existsSync(pj) || !fs.lstatSync(pj).isFile()) continue;
+      let post; try { post = JSON.parse(fs.readFileSync(pj, 'utf8')); } catch { log(`게시물 ${name}: post.json 을 읽지 못함`); continue; }
+      const errs = validatePost(post);
+      if (errs.length) { log(`게시물 ${name} 건너뜀: ${errs.join(' / ')}`); social.save({ key: name, day: today, ok: false, error: errs.join(' / ') }); continue; }
+      try {
+        const files = await renderPost(dir, post);
+        for (const f of files) git(['add', '--', path.relative(WT, f)]);
+        if (git(['diff', '--cached', '--quiet']).status !== 0) must(git(['commit', '-q', '-m', `인스타 카드 ${name}`]), '카드 커밋');
+        toPost = { name, post, files: files.map((f) => path.relative(WT, f).split(path.sep).join('/')) }; break;
+      } catch (e) { log(`게시물 ${name} 카드 그리기 실패: ${e.message}`); }
+    }
+  }
+  const pushed = committed || !!toPost;
+
+  if (pushed && !flag('--no-push')) {
     checkWorktree();
     const p = git(['push', '-q', 'origin', `HEAD:refs/heads/${BRANCH}`]);
     log(p.status === 0 ? `올렸습니다: ${BRANCH}` : `올리기 실패(이 Mac의 git 로그인 확인): ${p.stderr.trim()}`);
+    if (p.status === 0 && toPost && slug) {
+      // 커밋에 고정된 공개 주소 → 인스타그램이 이미지를 가져감
+      const sha = must(git(['rev-parse', 'HEAD']), 'HEAD');
+      const urls = toPost.files.map((f) => `https://raw.githubusercontent.com/${slug}/${sha}/${f}`);
+      try {
+        const res = await publishPost({ root, imageUrls: urls, caption: toPost.post.caption, adminBundle: path.join(LOGS, 'admin.bundle.mjs') });
+        social.save({ key: toPost.name, day: today, ok: true, id: res.id, permalink: res.permalink, at: new Date().toISOString() });
+        log(`인스타그램에 올렸습니다: ${toPost.name} ${res.permalink}`);
+      } catch (e) { social.save({ key: toPost.name, day: today, ok: false, error: e.message }); log(`인스타그램 게시 실패: ${toPost.name} — ${e.message}`); }
+    }
     if (p.status === 0 && !pr && slug && has('gh')) {
       const c = spawnSync('gh', ['api', `repos/${slug}/pulls`, '-f', 'title=브랜드 성장 루프 (자동)', '-f', `head=${BRANCH}`, '-f', 'base=main',
         '-f', 'body=Claude Code와 Codex가 이 Mac에서 branding/strategy.md 를 따라 쌓는 작업입니다. 최신 보고: branding/loop/last-run.md\n평가는 이 PR에 댓글로 남겨 주세요(다음 루프가 읽습니다). 병합하면 사이트·저장소에 반영됩니다.'], { encoding: 'utf8' });
       log(c.status === 0 ? 'PR을 만들었습니다.' : `PR 만들기 실패: ${c.stderr.trim()}`);
     }
-  } else log(committed ? '올리지 않음(--no-push).' : '올릴 변경 없음.');
+  } else log(pushed ? '올리지 않음(--no-push).' : '올릴 변경 없음.');
   log(`끝 — 보고서: .studio/brand-loop/branding/loop/last-run.md`);
 } catch (e) { log(`오류: ${e.message}`); process.exitCode = 1; }
 finally { fs.rmSync(lock, { force: true }); }

@@ -17,6 +17,9 @@
 - `branding/loop/make.md`·`review.md`가 자동 루프(`tools/brand-loop/run.mjs`, 사용자의 Mac에서 로그인된 Claude Code·Codex가 번갈아 실행)의 지침입니다. 사람이 시키지 않아도 `branding/strategy.md`의 목표를 따라 작업 하나씩 진행하고, 사용자 평가(`branding/reviews/`, PR 댓글)를 가장 먼저 반영합니다.
 - 브랜드 철학은 `branding/brand-brief.md` 0장입니다. 모든 결과물은 공간·만남·시간 → 변화 중 무엇을 보여 주는지 말할 수 있어야 합니다.
 
+## 인스타그램 게시
+- 완전 자동(사용자 결정). 게시물은 `branding/social/outbox/<날짜>-<slug>/post.json`으로만 만들고, 게시는 루프(`tools/social/social.mjs`)가 검사 후 하루 1개. 에이전트가 API로 직접 올리지 않습니다. 규칙은 `branding/loop/make.md` 4-1.
+
 ## 스킬
 - `.agents/skills`는 `.claude/skills`를 가리키는 링크입니다. Codex도 같은 스킬(칼럼·사이트 디자인·이미지·검토·문구)을 그대로 씁니다. 스킬을 고치거나 추가할 때는 `.claude/skills/`에서 합니다.
 
