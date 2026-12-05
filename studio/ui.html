@@ -260,6 +260,7 @@ textarea#prompt { width: 100%; min-height: 84px; max-height: 240px; resize: vert
             <option value="">기본 모델</option>
             <option value="sonnet">빠르게 (Sonnet)</option>
             <option value="opus">꼼꼼하게 (Opus)</option>
+            <option value="codex" id="codexOpt" disabled>GPT (Codex)</option>
           </select>
           <div class="spacer"></div>
           <button class="btn danger" id="stop" hidden>중지</button>
@@ -320,6 +321,7 @@ async function refreshStatus() {
         $('#log').prepend(d);
       }
     } else { pill.className = runningCount ? 'pill busy' : 'pill ok'; pill.textContent = runningCount ? `작업 ${runningCount}개 진행 중` : s.claude.replace(/\s*\(Claude Code\)/, '') + ' 연결됨'; $('#setup')?.remove(); }
+    const co = $('#codexOpt'); co.disabled = !s.codex; co.title = s.codex || 'Codex가 없습니다: npm install -g @openai/codex → codex login';
     renderSnaps(s.snapshots || []);
   } catch { $('#status').className = 'pill bad'; $('#status').textContent = '개발 서버 연결 끊김'; }
 }
@@ -569,7 +571,7 @@ async function send(override) {
   const sel = (override && !keep) || mode !== 'page' ? null : selection;
   const cj = curJob();
   // 보고 있는 작업이 끝났고 같은 탭(같은 칼럼)이면 그 대화를 이어서, 아니면 새 작업
-  const cont = (!override || keep) && cj && cj.kind === mode && cj.status !== 'running' && cj.sessionId && (mode !== 'column' || cj.slug === curSlug) ? cj : null;
+  const cont = (!override || keep) && cj && cj.kind === mode && cj.status !== 'running' && cj.sessionId && (mode !== 'column' || cj.slug === curSlug) && (cj.engine || 'claude') === ($('#model').value === 'codex' ? 'codex' : 'claude') ? cj : null;
   const label = (override?.label || prompt || '첨부한 이미지를 보고 알맞게 반영해줘.') + (sel ? `\n◎ ${sel.source || sel.tag}${sel.text ? ' — “' + sel.text.slice(0, 50) + '”' : ''}` : '') + (atts.length ? `\n🖼 이미지 ${atts.length}장` : '');
   const body = {
     kind: mode, prompt, label, title: override?.title || (cont ? cont.title : prompt),

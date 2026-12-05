@@ -31,6 +31,12 @@
 - 유튜브: Google Cloud › YouTube Data API v3 키 + 채널 @핸들
 - 인스타: 프로페셔널 계정 + 페이스북 페이지 → Meta 개발자 앱 장기 토큰(60일) + 비즈니스 계정 ID
 
+## 브랜드 성장 루프 (자동)
+Claude Code와 Codex가 월·목마다 `branding/strategy.md`의 다음 작업을 번갈아 만들고 검토해 PR "브랜드 성장 루프"에 쌓습니다. 평가는 그 PR에 댓글로, 반영은 병합으로. 자세한 내용은 `branding/README.md`. GitHub Secret `OPENAI_API_KEY`(Codex)가 필요합니다.
+
+## Codex(GPT)로 작업하기
+작업실의 모델 선택에서 **GPT (Codex)** 를 고르면 그 요청을 Codex가 처리합니다(페이지·칼럼 탭). 처음 한 번 터미널에서 `npm install -g @openai/codex` → `codex login`. Codex용 안내는 `AGENTS.md`, 브랜딩 공동 작업실은 `branding/`.
+
 ## 동시 작업 · 매니저 (Admin)
 - 요청 하나가 **작업** 하나가 되고, 여러 작업이 동시에 돕니다(기본 3개, `content/geo-seo.config.json › studio.max_jobs`). 왼쪽 **작업** 목록에서 진행 중인 작업을 눌러 오가며 봅니다. 끝나면 알림이 뜹니다.
 - 같은 파일을 두 작업이 동시에 고치지 않도록 구역이 나뉩니다: 사이트 코드(페이지 탭)는 한 번에 하나, 칼럼은 칼럼마다 하나. 예) 칼럼 A 작성 + 칼럼 B 보강 + 홈 화면 수정을 동시에.

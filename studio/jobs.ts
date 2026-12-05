@@ -1,7 +1,7 @@
 /**
  * 아터스 스튜디오 — 작업(Job) 관리자
  *
- * 요청 하나 = 작업 하나 = Claude Code 프로세스(`claude -p`) 하나.
+ * 요청 하나 = 작업 하나 = Claude Code 프로세스(`claude -p`) 또는 Codex 프로세스(`codex exec --json`) 하나.
  * 여러 작업을 동시에 돌리고, 같은 파일을 두 작업이 동시에 고치지 않도록 "구역(lane)"으로 막는다.
  *   site            사이트 코드(src/, index.html) — 페이지 탭
  *   column:<slug>   칼럼 하나 — 칼럼 탭
@@ -16,14 +16,15 @@ import path from 'node:path';
 
 export type JobKind = 'page' | 'column' | 'manager' | 'assist';
 export type JobStatus = 'running' | 'done' | 'error' | 'stopped';
+export type Engine = 'claude' | 'codex';
 
 export interface JobEvent { seq: number; t: number; kind: string; [k: string]: unknown }
 
 export interface Job {
   id: string; kind: JobKind; title: string; lane: string; slug?: string;
-  status: JobStatus; startedAt: number; endedAt?: number;
+  engine: Engine; status: JobStatus; startedAt: number; endedAt?: number;
   sessionId?: string; model?: string; costUsd?: number;
-  edited: string[]; snapshotId?: string; agents: number;
+  edited: string[]; lastText?: string; snapshotId?: string; agents: number;
   events: JobEvent[]; child?: ChildProcess;
 }
 
@@ -58,21 +59,26 @@ export class JobManager {
     return j ? j.events.filter((e) => e.seq > since) : null;
   }
 
+  note(id: string, ev: Record<string, unknown>) { const j = this.jobs.get(id); if (j) this.push(j, ev); }
+
   private push(j: Job, ev: Record<string, unknown>) {
     j.events.push({ seq: ++this.seq, t: Date.now(), kind: String(ev.kind), ...ev });
     if (j.events.length > 4000) j.events.splice(1, j.events.length - 4000); // 첫 이벤트(요청 내용)는 남김
   }
 
-  start(opts: { kind: JobKind; title: string; lane: string; slug?: string; userText: string; prompt: string; args: string[]; model?: string; snapshotId?: string; onExit?: (j: Job) => void }) {
+  start(opts: { kind: JobKind; title: string; lane: string; slug?: string; userText: string; prompt: string; args: string[]; cwd?: string; engine?: Engine; model?: string; snapshotId?: string; onExit?: (j: Job) => void }) {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const j: Job = { id, kind: opts.kind, title: opts.title, lane: opts.lane, slug: opts.slug, status: 'running', startedAt: Date.now(), model: opts.model, edited: [], snapshotId: opts.snapshotId, agents: 0, events: [] };
+    const engine = opts.engine || 'claude';
+    const j: Job = { id, engine, kind: opts.kind, title: opts.title, lane: opts.lane, slug: opts.slug, status: 'running', startedAt: Date.now(), model: opts.model, edited: [], snapshotId: opts.snapshotId, agents: 0, events: [] };
     this.jobs.set(id, j);
     for (const old of [...this.jobs.values()].sort((a, b) => a.startedAt - b.startedAt).slice(0, Math.max(0, this.jobs.size - 40))) {
       if (old.status !== 'running') this.jobs.delete(old.id);
     }
     this.push(j, { kind: 'user', text: opts.userText });
 
-    const child = spawn('claude', opts.args, { cwd: this.root, shell: process.platform === 'win32', env: process.env });
+    const name = engine === 'codex' ? 'Codex' : 'Claude Code';
+    const cwd = opts.cwd ? path.resolve(this.root, opts.cwd) : this.root;
+    const child = spawn(engine, opts.args, { cwd, shell: process.platform === 'win32', env: process.env });
     j.child = child;
     child.stdin?.end(opts.prompt);
 
@@ -88,6 +94,7 @@ export class JobManager {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
         if (!line) continue;
         let ev: any; try { ev = JSON.parse(line); } catch { continue; }
+        if (engine === 'codex') { this.codexEvent(j, ev, cwd); continue; }
         const parent: string | null = ev.parent_tool_use_id || null;
         if (ev.type === 'system' && ev.subtype === 'init' && !parent) {
           j.sessionId = ev.session_id; this.push(j, { kind: 'session', sessionId: ev.session_id, model: ev.model });
@@ -122,7 +129,7 @@ export class JobManager {
     });
     let errText = '';
     child.stderr?.on('data', (c) => (errText += c));
-    child.on('error', (e) => { this.logger.error(`[아터스 스튜디오] Claude Code 실행 실패: ${e.message}`); this.push(j, { kind: 'error', message: `Claude Code를 실행하지 못했습니다: ${e.message}` }); });
+    child.on('error', (e) => { this.logger.error(`[아터스 스튜디오] ${name} 실행 실패: ${e.message}`); this.push(j, { kind: 'error', message: `${name}를 실행하지 못했습니다: ${e.message}` + (engine === 'codex' ? '\n설치: npm install -g @openai/codex → codex login' : '') }); });
     child.on('close', (code) => {
       flush();
       j.child = undefined; j.endedAt = Date.now();
@@ -133,12 +140,31 @@ export class JobManager {
           j.status = 'error';
           const nested = /inside another Claude Code session|CLAUDECODE/i.test(errText);
           this.logger.error(`[아터스 스튜디오] 작업 "${j.title}" 오류 (코드 ${code}):\n${errText.trim().slice(-2000)}`);
-          this.push(j, { kind: 'error', message: nested ? '스튜디오가 Claude Code 안에서 실행되고 있어 Claude를 부를 수 없습니다. 새 터미널 창에서 npm run dev 를 다시 실행하세요.' : (errText.trim().slice(-600) || `Claude Code가 코드 ${code}로 끝났습니다.`) });
+          this.push(j, { kind: 'error', message: nested ? '스튜디오가 Claude Code 안에서 실행되고 있어 Claude를 부를 수 없습니다. 새 터미널 창에서 npm run dev 를 다시 실행하세요.' : (errText.trim().slice(-600) || `${name}가 코드 ${code}로 끝났습니다.`) });
         }
       }
       try { opts.onExit?.(j); } catch {}
     });
     return j;
+  }
+
+  /* codex exec --json 이벤트: thread.started · item.started/completed(agent_message·command_execution·file_change·web_search…) · turn.completed/failed · error */
+  private codexEvent(j: Job, ev: any, cwd: string) {
+    const it = ev.item || {};
+    if (ev.type === 'thread.started') { j.sessionId = ev.thread_id; this.push(j, { kind: 'session', sessionId: ev.thread_id, model: j.model }); }
+    else if (ev.type === 'item.started' && it.type === 'command_execution') this.push(j, { kind: 'tool', name: 'Bash', target: String(it.command || '').slice(0, 120), parent: null });
+    else if (ev.type === 'item.started' && it.type === 'web_search') this.push(j, { kind: 'tool', name: 'WebSearch', target: String(it.query || '').slice(0, 120), parent: null });
+    else if (ev.type === 'item.completed' && it.type === 'agent_message' && it.text?.trim()) { this.push(j, { kind: 'text', text: it.text, parent: null }); j.lastText = it.text; }
+    else if (ev.type === 'item.completed' && it.type === 'file_change') {
+      for (const c of it.changes || []) {
+        const target = path.relative(this.root, path.resolve(cwd, String(c.path || ''))) || String(c.path);
+        if (!j.edited.includes(target)) j.edited.push(target);
+        this.push(j, { kind: 'tool', name: 'Edit', target, parent: null });
+      }
+    }
+    else if (ev.type === 'turn.completed') this.push(j, { kind: 'done', ok: true, result: j.lastText || '', ms: Date.now() - j.startedAt });
+    else if (ev.type === 'turn.failed') this.push(j, { kind: 'done', ok: false, result: String(ev.error?.message || 'Codex 오류') });
+    else if (ev.type === 'error') this.push(j, { kind: 'error', message: String(ev.message || 'Codex 오류') }); // 재연결 같은 일시 오류일 수 있어 상태는 종료 코드로 정함
   }
 
   stop(id: string) {

@@ -1,0 +1,177 @@
+# 브랜드 성장 루프 — 월·목 오전 9시 17분(한국 시간) 자동 실행. Actions 탭에서 직접 실행도 가능.
+# Claude Code와 Codex가 번갈아 "만드는 쪽/검토하는 쪽"을 맡아 branding/strategy.md 의 다음 작업 하나를 하고,
+# 결과를 brand-loop 브랜치에 쌓아 PR 하나("브랜드 성장 루프")로 보여 줍니다. 사이트 반영은 사용자가 PR을 병합할 때만.
+# 사용자 평가: 그 PR에 댓글(저장소 주인·협업자 댓글만 읽음) 또는 branding/reviews/YYYY-MM-DD.md.
+# 필요한 Secret: CLAUDE_CODE_OAUTH_TOKEN(또는 ANTHROPIC_API_KEY), OPENAI_API_KEY(Codex). 하나만 있으면 그 에이전트가 두 역할을 다 합니다.
+name: 브랜드 성장 루프
+
+on:
+  schedule:
+    - cron: "17 0 * * 1,4"
+  workflow_dispatch:
+    inputs:
+      maker:
+        description: "만드는 쪽 (auto: 주마다 번갈아)"
+        type: choice
+        options: [auto, claude, codex]
+        default: auto
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: brand-loop
+  cancel-in-progress: false
+
+env:
+  BRANCH: brand-loop
+  HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+  HAS_CODEX: ${{ secrets.OPENAI_API_KEY != '' }}
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: 루프 브랜치 준비 (지난 작업 위에서 이어감)
+        run: |
+          git config user.name "artheus-brand-loop"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin "$BRANCH"; then
+            git checkout -B "$BRANCH" FETCH_HEAD
+            git merge --no-edit origin/main || { git merge --abort; echo "main과 충돌 — 이번에는 main을 합치지 않고 진행"; }
+          else
+            git checkout -b "$BRANCH"
+          fi
+          git rev-parse HEAD > /tmp/loop-base
+
+      - name: 역할 정하기 · 사용자 평가(PR 댓글) 모으기
+        id: role
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAKER_IN: ${{ github.event.inputs.maker }}
+        run: |
+          maker="$MAKER_IN"
+          if [ -z "$maker" ] || [ "$maker" = auto ]; then
+            if [ $(( 10#$(date +%V) % 2 )) -eq 0 ]; then maker=claude; else maker=codex; fi
+          fi
+          [ "$HAS_CODEX" != true ] && maker=claude
+          [ "$HAS_CLAUDE" != true ] && maker=codex
+          reviewer=$([ "$maker" = claude ] && echo codex || echo claude)
+          [ "$reviewer" = codex ] && [ "$HAS_CODEX" != true ] && reviewer=claude
+          [ "$reviewer" = claude ] && [ "$HAS_CLAUDE" != true ] && reviewer=codex
+          echo "maker=$maker" >> "$GITHUB_OUTPUT"; echo "reviewer=$reviewer" >> "$GITHUB_OUTPUT"
+          echo "만드는 쪽: $maker / 검토: $reviewer"
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$BRANCH&state=open" --jq '.[0].number // empty')
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          mkdir -p branding/reviews
+          if [ -n "$pr" ]; then
+            # 공개 저장소라 아무나 댓글을 달 수 있음 → 주인·멤버·협업자 댓글만 평가로 인정
+            gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments?per_page=100" \
+              --jq '.[] | select(.author_association=="OWNER" or .author_association=="MEMBER" or .author_association=="COLLABORATOR") | "## \(.created_at[0:10]) — \(.user.login)\n\n\(.body)\n"' \
+              > /tmp/pr-comments.md
+            { echo "# PR 댓글 평가 (루프가 자동으로 모음, 최신이 아래)"; echo; cat /tmp/pr-comments.md; } > branding/reviews/pr-comments.md
+          fi
+
+      - name: 만들기 — Claude Code
+        if: steps.role.outputs.maker == 'claude'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            branding/loop/make.md 를 읽고 그대로 수행하세요. 당신의 이름: Claude Code. 이번 검토자: ${{ steps.role.outputs.reviewer }}. 오늘: 실행 날짜 기준.
+          claude_args: |
+            --max-turns 150
+            --allowedTools "Read,Edit,MultiEdit,Write,Glob,Grep,WebSearch,WebFetch,Task,Skill,TodoWrite,Bash(npm run build),Bash(python3 tools/geo-seo/scripts/seo_lint.py:*),Bash(python3 tools/geo-seo/scripts/build_site.py --preview:*),Bash(python3 tools/geo-seo/scripts/publish.py naver:*)"
+
+      - name: 만들기 — Codex
+        if: steps.role.outputs.maker == 'codex'
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          sandbox: workspace-write
+          prompt: |
+            branding/loop/make.md 를 읽고 그대로 수행하세요. 당신의 이름: Codex. 이번 검토자: ${{ steps.role.outputs.reviewer }}. 오늘: 실행 날짜 기준.
+
+      - name: 검토 — Claude Code
+        if: steps.role.outputs.reviewer == 'claude'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            branding/loop/review.md 를 읽고 그대로 수행하세요. 당신의 이름: Claude Code. 만든 쪽: ${{ steps.role.outputs.maker }}.
+          claude_args: |
+            --max-turns 60
+            --allowedTools "Read,Edit,MultiEdit,Write,Glob,Grep,Bash(git diff:*),Bash(git status:*),Bash(npm run build)"
+
+      - name: 검토 — Codex
+        if: steps.role.outputs.reviewer == 'codex'
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          sandbox: workspace-write
+          prompt: |
+            branding/loop/review.md 를 읽고 그대로 수행하세요. 당신의 이름: Codex. 만든 쪽: ${{ steps.role.outputs.maker }}.
+
+      - name: 지킴이 — 허용 경로만, 발행 금지, 빌드 확인
+        id: guard
+        run: |
+          set -u
+          note() { printf '\n%s\n' "$1" >> branding/loop/last-run.md; }
+          mkdir -p branding/loop; touch branding/loop/last-run.md
+          if grep -q "판정: *BLOCK" branding/loop/last-run.md; then
+            echo "blocked=1" >> "$GITHUB_OUTPUT"; note "> 지킴이: 검토 판정 BLOCK — 이번 루프는 보고서만 올립니다."; exit 0
+          fi
+          # 초안이던 칼럼이 published 로 바뀌었으면 되돌림 (발행은 사용자만)
+          for f in $(git diff --name-only HEAD -- 'content/column/*/article.md'; git ls-files --others --exclude-standard -- 'content/column/*/article.md'); do
+            [ -f "$f" ] || continue
+            if grep -q '^status: *published' "$f" && ! git show "HEAD:$f" 2>/dev/null | grep -q '^status: *published'; then
+              sed -i 's/^status: *published/status: draft/' "$f"; note "> 지킴이: $f 를 draft 로 되돌림(발행은 사용자만)."
+            fi
+          done
+          if ! npm run build > /tmp/build.log 2>&1; then
+            git checkout HEAD -- src public/images/gen 2>/dev/null || true
+            git clean -fdq -- src
+            note "> 지킴이: 빌드 실패로 사이트 변경(src)을 이번 루프에서 뺐습니다. $(tail -n 3 /tmp/build.log | tr '\n' ' ')"
+          fi
+
+      - name: 올리기 (brand-loop 브랜치 + PR)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAKER: ${{ steps.role.outputs.maker }}
+          PR: ${{ steps.role.outputs.pr }}
+          BLOCKED: ${{ steps.guard.outputs.blocked }}
+        run: |
+          if [ "$BLOCKED" = 1 ]; then
+            git add -- branding/loop/last-run.md branding/reviews
+          else
+            # 허용 경로만 올림 — 그 밖(voice.md, studio/, tools/, .github/ 등)의 변경은 버려짐
+            for p in branding content/column content/audits content/plan.md src public/images/gen; do [ -e "$p" ] && git add -A -- "$p"; done
+          fi
+          if git diff --cached --quiet; then echo "올릴 변경 없음"; else
+            git commit -qm "브랜드 루프 $(date +%F) (만든 쪽: $MAKER)"
+            git push -q origin "HEAD:$BRANCH"
+          fi
+          if [ -z "$PR" ] && git ls-remote --exit-code origin "$BRANCH" >/dev/null; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="브랜드 성장 루프 (자동)" -f head="$BRANCH" -f base=main \
+              -f body="Claude Code와 Codex가 branding/strategy.md 를 따라 쌓는 작업입니다. 최신 보고: branding/loop/last-run.md
+          평가는 이 PR에 댓글로 남겨 주세요(다음 루프가 읽습니다). 병합하면 사이트·저장소에 반영됩니다."
+          fi

@@ -15,6 +15,10 @@
 - `public/column/`, `public/sitemap.xml`, `public/rss.xml` — `python3 tools/geo-seo/scripts/build_site.py`가 만드는 칼럼 발행본. 직접 고치지 않는다.
 - `.claude/skills/content-*` — 칼럼 기획·작성·검수·발행 스킬. `.claude/agents/` — 서브에이전트(seo-researcher, content-writer, geo-reviewer, site-designer, seo-analyst). `tools/geo-seo/` — 스크립트와 작성 기준.
 
+## Codex와 공동 작업
+- Codex(GPT)도 이 저장소에서 함께 작업한다. Codex용 안내는 `AGENTS.md`, 브랜딩 공동 작업실은 `branding/`(요약 `brand-brief.md`, 작업판 `HANDOFF.md`, 세부 작업 `tasks/<YYYY-MM>-<주제>/`).
+- 작업 시작 전 `branding/HANDOFF.md`에서 "작업 중"인 폴더·파일을 확인하고, 그건 고치지 않는다. 브랜치는 `claude/<주제>`, Codex는 `codex/<주제>`.
+
 ## 디자인 규칙
 - 색: 아이보리 `#F3F0EA`(배경), `#FAF8F4`(카드), 딥블루 `#153956`, 블루 `#2D5E88`, 라이트블루 `#A9C5D9`, 잉크 `#132B3F`, 본문 회청색 `#35526B`.
 - 한글 문단에는 `keep-ko` 클래스(단어 단위 줄바꿈).
