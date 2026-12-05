@@ -17,7 +17,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIR = path.join(root, '.studio', 'lessons');
-const CFG = path.join(DIR, 'config.json');
+// 설정·기록은 에이전트가 쓸 수 있는 lessons/ 밖에 둠 (녹음 폴더 경로·처리 기록을 에이전트가 바꾸지 못하게)
+const CFG = path.join(root, '.studio', 'lessons-config.json');
 const AUDIO = /\.(m4a|mp3|wav|aac|mp4|mov|caf)$/i;
 const has = (bin, a = ['--help']) => spawnSync(bin, a, { encoding: 'utf8' }).status === 0;
 const ENV = Object.fromEntries(['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'TMPDIR'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
@@ -66,8 +67,8 @@ export function processLessons(argv = []) {
   }
   cfg.processed = seen; fs.writeFileSync(CFG, JSON.stringify(cfg, null, 2)); // 받아쓰기는 끝났으니 정리가 실패해도 다시 받아쓰지 않음
   const r = organize(made);
-  fs.appendFileSync(path.join(DIR, 'lessons.log'), `\n----- ${new Date().toISOString()} -----\n${r.stdout || ''}\n${r.stderr || ''}\n`);
-  return { done: made.length, note: r.status === 0 ? (r.stdout || '').trim().split('\n').slice(-3).join(' / ') : `정리 실패(코드 ${r.status}) — .studio/lessons/lessons.log` };
+  fs.appendFileSync(path.join(root, '.studio', 'lessons.log'), `\n----- ${new Date().toISOString()} -----\n${r.stdout || ''}\n${r.stderr || ''}\n`);
+  return { done: made.length, note: r.status === 0 ? (r.stdout || '').trim().split('\n').slice(-3).join(' / ') : `정리 실패(코드 ${r.status}) — .studio/lessons.log` };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

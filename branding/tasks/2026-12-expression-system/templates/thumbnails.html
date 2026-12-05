@@ -2,115 +2,116 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>아터스 썸네일 조합 4가지 — 시안 (report.md 5장)</title>
+<title>아터스 썸네일 조합 4가지 v2 — 미니멀 (report.md 4·5장 수치)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
 <style>
-  /* 고정: 7색 · 서체 · 시리즈 이름(왼쪽 위) · ARTHEUS(오른쪽 위). 바뀌는 것: 조합 */
+  /*
+    고정 (모든 조합, 1280×720 기준 — 토스 Ground Truth 실측에서 가져온 비율)
+    - 바깥 여백 46px
+    - 시리즈 이름: 왼쪽 위 (46, 34), Instrument Serif 정체 44px
+    - ARTHEUS: 오른쪽 위 (46, 50), Pretendard 700 17px, 자간 .26em
+    - 한 문장: Pretendard 400(차분) 또는 800(대화·질문), 자간 -0.02em
+    - 요소는 사진 1 + 글자 3줄(시리즈·문장·이름) + 표식 1 까지. 그 밖의 장식 없음
+  */
   :root {
-    --ivory: #F3F0EA; --card: #FAF8F4; --deep: #153956; --blue: #2D5E88; --light: #A9C5D9; --ink: #132B3F; --body: #35526B;
+    --ivory: #F3F0EA; --deep: #153956; --light: #A9C5D9; --ink: #132B3F; --body: #35526B; --white: #FFFFFF;
     --sans: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', sans-serif; --serif: 'Instrument Serif', Georgia, serif;
+    --m: 46px;
   }
   * { box-sizing: border-box; margin: 0; }
-  body { background: #d9d6cf; font-family: var(--sans); padding: 40px; display: grid; gap: 40px; justify-content: center; }
-  h2 { font: 600 15px var(--sans); color: var(--ink); margin-bottom: 10px; }
+  body { background: #cfccc5; font-family: var(--sans); padding: 40px; display: grid; gap: 36px; justify-content: center; }
+  h2 { font: 600 14px var(--sans); color: #2b2b2b; margin-bottom: 8px; }
   .t { position: relative; width: 1280px; height: 720px; overflow: hidden; word-break: keep-all; }
-  .series { position: absolute; top: 40px; left: 56px; font: italic 40px var(--serif); z-index: 3; }
-  .mark { position: absolute; top: 50px; right: 56px; font: 800 18px var(--sans); letter-spacing: .2em; z-index: 3; }
-  .ph::after { content: "실제 사진 자리"; position: absolute; left: 50%; top: 45%; transform: translateX(-50%); font: 600 15px var(--sans); white-space: nowrap; opacity: .6; }
+  .series { position: absolute; top: 34px; left: var(--m); font: 400 44px/1 var(--serif); letter-spacing: -0.01em; z-index: 3; }
+  .mark { position: absolute; top: 50px; right: var(--m); font: 700 17px/1 var(--sans); letter-spacing: .26em; z-index: 3; }
+  /* 사진 자리: 실제 사진(코치·동의한 배우, 실제 연습실)으로 교체. 생성 얼굴 금지 */
+  .photo { position: absolute; overflow: hidden; }
+  .photo::after { content: attr(data-shot); position: absolute; left: 24px; bottom: 20px; font: 500 13px var(--sans); letter-spacing: .02em; opacity: .55; }
 
-  /* A. 리허설 노트 — 어두운 연습실 + 가는 한 문장 */
-  .a { background: radial-gradient(ellipse at 62% 30%, #6b5a45 0%, #2a2520 38%, #0e1216 75%); color: #fff; }
-  .a .series, .a .mark { color: rgba(255,255,255,.85); }
-  .a .person { position: absolute; left: 430px; top: 110px; width: 520px; height: 610px; border-radius: 260px 260px 0 0; background: linear-gradient(180deg, rgba(230,200,160,.35), rgba(20,20,20,.2)); }
-  .a .person::before { content: ""; position: absolute; left: 140px; top: -40px; width: 230px; height: 280px; border-radius: 50%; background: rgba(230,200,160,.35); }
-  .a .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.75) 100%); }
-  .a .head { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; font: 400 70px/1.2 var(--sans); letter-spacing: -0.02em; }
-  .a .who { position: absolute; left: 0; right: 0; bottom: 52px; text-align: center; font: 600 22px var(--sans); color: rgba(255,255,255,.85); }
+  /* A. 리허설 노트 — Ground Truth 비율 그대로 */
+  .a { background: #0b0d0f; color: var(--white); }
+  .a .photo { inset: 0; background:
+      radial-gradient(ellipse 34% 48% at 64% 34%, rgba(214,178,132,.55), rgba(214,178,132,0) 70%),
+      radial-gradient(ellipse 60% 70% at 70% 60%, rgba(60,48,36,.9), rgba(11,13,15,1) 75%); }
+  .a .photo::after { color: #fff; left: auto; right: 24px; }
+  .a .head { position: absolute; left: 0; right: 0; bottom: 110px; text-align: center; font: 400 60px/1 var(--sans); letter-spacing: -0.02em; }
+  .a .who { position: absolute; left: 0; right: 0; bottom: 50px; text-align: center; font: 600 24px/1 var(--sans); opacity: .92; }
 
-  /* B. 타이틀 아트 — 한 단어를 거대하게, 편마다 서체가 바뀜 */
+  /* B. 타이틀 아트 — 단어 하나 + 크레딧 한 줄. 시리즈 이름·표식도 생략(필름처럼) */
   .b { background: var(--deep); color: var(--ivory); }
-  .b .photo { position: absolute; inset: 0; background: linear-gradient(120deg, rgba(169,197,217,.25), rgba(19,43,63,.0) 60%); }
-  .b .series, .b .mark { color: var(--light); }
-  .b .art { position: absolute; left: 0; right: 0; top: 120px; text-align: center; font: italic 300px/1 var(--serif); letter-spacing: -0.03em; color: var(--ivory); }
-  .b .sub { position: absolute; left: 0; right: 0; top: 470px; text-align: center; font: 500 34px var(--sans); letter-spacing: -0.01em; }
-  .b .by { position: absolute; left: 0; right: 0; bottom: 48px; text-align: center; font: 700 16px var(--sans); letter-spacing: .3em; color: var(--light); }
+  .b .art { position: absolute; left: 0; right: 0; top: 168px; text-align: center; font: italic 340px/1 var(--serif); letter-spacing: -0.04em; }
+  .b .credit { position: absolute; left: 0; right: 0; bottom: 46px; text-align: center; font: 600 15px/1 var(--sans); letter-spacing: .32em; color: var(--light); }
+  .b .credit b { font: italic 400 22px/1 var(--serif); letter-spacing: 0; color: var(--ivory); margin: 0 6px; }
 
-  /* C. 합평 테이블 — 잉크 바탕 + 연필 메모 낙서 + 역할 태그 + 굵은 제목 */
-  .c { background: var(--ink); color: #fff; }
+  /* C. 대화 — 두 사람, 이름은 작은 글자로, 문장은 굵게 (장식 없음) */
+  .c { background: var(--ink); color: var(--white); }
   .c .series, .c .mark { color: var(--light); }
-  .c svg.doodle { position: absolute; inset: 0; }
-  .c .p { position: absolute; bottom: 0; width: 300px; height: 420px; border-radius: 150px 150px 0 0; background: rgba(250,248,244,.16); }
-  .c .p::before { content: ""; position: absolute; left: 75px; top: -120px; width: 150px; height: 180px; border-radius: 50%; background: rgba(250,248,244,.22); }
-  .c .p1 { left: 120px; } .c .p2 { left: 490px; height: 450px; } .c .p3 { left: 860px; }
-  .c .tag { position: absolute; padding: 6px 14px; border-radius: 999px; font: 700 20px var(--sans); color: var(--ink); z-index: 2; }
-  .c .head { position: absolute; left: 0; right: 0; bottom: 56px; text-align: center; font: 900 92px/1 var(--sans); letter-spacing: -0.04em; -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; z-index: 2; }
+  .c .photo { top: 120px; width: 420px; height: 600px; background: linear-gradient(180deg, #2a3a4a, #18242f); }
+  .c .photo::after { color: #fff; }
+  .c .p1 { left: 160px; } .c .p2 { right: 160px; }
+  .c .name { position: absolute; top: 150px; font: 600 18px/1 var(--sans); letter-spacing: .02em; color: var(--light); z-index: 2; }
+  .c .name small { display: block; margin-top: 6px; font: 400 15px var(--sans); color: rgba(255,255,255,.7); }
+  .c .n1 { left: 184px; } .c .n2 { right: 184px; text-align: right; }
+  .c .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(19,43,63,0) 50%, rgba(19,43,63,.95) 88%); z-index: 1; }
+  .c .head { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font: 800 76px/1 var(--sans); letter-spacing: -0.035em; z-index: 2; }
 
-  /* D. 셀프 토크 카드 — 아이보리 격자 + 굵은 두 줄 질문 */
-  .d { background: var(--ivory); color: var(--ink);
-       background-image: linear-gradient(rgba(21,57,86,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(21,57,86,.08) 1px, transparent 1px); background-size: 80px 80px; }
-  .d .series { color: var(--deep); }
-  .d .mark { color: var(--deep); }
-  .d .badge { position: absolute; left: 56px; top: 150px; padding: 6px 14px; background: var(--deep); color: var(--ivory); font: 700 18px var(--sans); letter-spacing: .08em; }
-  .d .head { position: absolute; left: 56px; top: 230px; width: 640px; font: 900 84px/1.15 var(--sans); letter-spacing: -0.04em; }
-  .d .sub { position: absolute; left: 56px; bottom: 64px; font: 500 24px var(--sans); color: var(--body); }
-  .d .photo { position: absolute; right: 56px; top: 130px; width: 460px; height: 520px; border-radius: 16px; background: rgba(21,57,86,.14); }
+  /* D. 셀프 토크 — 아이보리, 선 하나, 질문 두 줄, 사진 하나 */
+  .d { background: var(--ivory); color: var(--ink); }
+  .d .series { color: var(--deep); } .d .mark { color: var(--deep); }
+  .d .rule { position: absolute; left: var(--m); right: var(--m); top: 112px; height: 1px; background: rgba(21,57,86,.18); }
+  .d .label { position: absolute; left: var(--m); top: 156px; font: 700 14px/1 var(--sans); letter-spacing: .24em; color: var(--body); }
+  .d .head { position: absolute; left: var(--m); top: 204px; width: 620px; font: 800 80px/1.14 var(--sans); letter-spacing: -0.04em; }
+  .d .sub { position: absolute; left: var(--m); bottom: 52px; font: 500 22px/1.4 var(--sans); color: var(--body); }
+  .d .photo { right: var(--m); top: 156px; width: 412px; height: 516px; background: linear-gradient(180deg, #d9d6cf, #c8c4bb); }
+  .d .photo::after { color: var(--ink); }
 
-  /* 릴스 커버(D 세로판) — 점선은 피드 미리보기 안전 영역 1080×1350 */
-  .r { width: 1080px; height: 1920px; background-size: 90px 90px; }
-  .r .series { top: 96px; left: 96px; font-size: 56px; } .r .mark { top: 112px; right: 96px; font-size: 24px; }
-  .r .badge { left: 96px; top: 360px; font-size: 26px; }
-  .r .head { left: 96px; top: 450px; width: 900px; font-size: 120px; }
-  .r .photo { left: 96px; right: 96px; width: auto; top: 860px; height: 580px; }
-  .r .sub { left: 96px; bottom: 370px; font-size: 34px; }
-  .r .safe { position: absolute; left: 0; right: 0; top: 285px; height: 1350px; border: 2px dashed rgba(21,57,86,.35); }
+  /* 릴스 커버 1080×1920 — D 세로판. 글자는 가운데 1080×1350 안(점선) */
+  .r { width: 1080px; height: 1920px; --m: 84px; }
+  .r .series { top: 96px; font-size: 64px; } .r .mark { top: 120px; font-size: 22px; }
+  .r .rule { top: 330px; }
+  .r .label { top: 372px; font-size: 20px; }
+  .r .head { top: 430px; width: 900px; font-size: 118px; }
+  .r .photo { left: var(--m); right: var(--m); width: auto; top: 760px; height: 700px; }
+  .r .sub { bottom: 380px; font-size: 32px; }
+  .r .safe { position: absolute; left: 0; right: 0; top: 285px; height: 1350px; border: 2px dashed rgba(21,57,86,.25); }
 </style>
 </head>
 <body>
-  <section><h2>A. 리허설 노트 (Ground Truth 틀) — Class · 연기와 배우 · 마인드</h2>
+  <section><h2>A. 리허설 노트 — Class · 연기와 배우 · 마인드 (차분)</h2>
     <div class="t a" id="a">
+      <div class="photo" data-shot="사진: 어두운 연습실 · 텅스텐 조명 · 말하는 옆모습"></div>
       <div class="series">Class</div><div class="mark">ARTHEUS</div>
-      <div class="person ph"></div><div class="shade"></div>
       <p class="head">대사보다 먼저 듣는 사람이 된다</p>
-      <p class="who">배준우 · 아터스 수업 12회</p>
+      <p class="who">배준우 · 아터스 연기 코치</p>
     </div>
   </section>
 
-  <section><h2>B. 타이틀 아트 (Original Film 틀) — 작가와 영화 · 공연 · 인접 예술</h2>
+  <section><h2>B. 타이틀 아트 — 작가와 영화 · 공연 · 인접 예술 (편마다 단어·서체가 바뀜)</h2>
     <div class="t b" id="b">
-      <div class="photo"></div>
-      <div class="series">Writer &amp; Film</div><div class="mark">ARTHEUS</div>
       <div class="art">Chekhov</div>
-      <p class="sub">기다리는 사람들은 무엇을 연기하나</p>
-      <p class="by">AN ORIGINAL COLUMN BY ARTHEUS</p>
+      <p class="credit">AN ORIGINAL COLUMN <b>by</b> ARTHEUS</p>
     </div>
   </section>
 
-  <section><h2>C. 합평 테이블 (토킹 헤즈 틀) — 마인드 토론 · 공연 합평 · Class 특집</h2>
+  <section><h2>C. 대화 — 마인드 토론 · 공연 합평 · Class 특집 (명료)</h2>
     <div class="t c" id="c">
-      <svg class="doodle" viewBox="0 0 1280 720" fill="none" stroke="rgba(169,197,217,.45)" stroke-width="3" stroke-linecap="round">
-        <path d="M120 150 q40 -30 80 0 t80 0"/><circle cx="1090" cy="190" r="46"/><path d="M1040 300 l60 -40 m-10 0 l10 0 l-4 12"/>
-        <path d="M300 120 l120 40"/><path d="M820 130 q30 40 0 80 q-30 40 0 80"/>
-        <text x="140" y="215" font-family="Georgia" font-style="italic" font-size="34" fill="rgba(169,197,217,.55)" stroke="none">beat.</text>
-        <text x="960" y="120" font-family="Georgia" font-style="italic" font-size="30" fill="rgba(169,197,217,.55)" stroke="none">(pause)</text>
-        <text x="560" y="140" font-family="Georgia" font-style="italic" font-size="28" fill="rgba(169,197,217,.55)" stroke="none">objective?</text>
-      </svg>
+      <div class="photo p1" data-shot="사진: 코치 상반신"></div><div class="photo p2" data-shot="사진: 배우 상반신"></div>
+      <div class="shade"></div>
       <div class="series">Mind</div><div class="mark">ARTHEUS</div>
-      <div class="p p1 ph"></div><div class="p p2 ph"></div><div class="p p3 ph"></div>
-      <span class="tag" style="left:180px;top:250px;background:var(--light)">배우</span>
-      <span class="tag" style="left:570px;top:220px;background:var(--ivory)">연출</span>
-      <span class="tag" style="left:930px;top:250px;background:var(--light)">코치</span>
+      <p class="name n1">배준우<small>연기 코치</small></p><p class="name n2">한 배우<small>연극영화과 4학년</small></p>
       <p class="head">긴장은 적이 아니다</p>
     </div>
   </section>
 
-  <section><h2>D. 셀프 토크 카드 (Square of Toss 틀) — 자기 성찰 · 릴스 커버</h2>
+  <section><h2>D. 셀프 토크 — 자기 성찰 · 릴스 커버 (정돈)</h2>
     <div class="t d" id="d">
       <div class="series">Self Talk</div><div class="mark">ARTHEUS</div>
-      <span class="badge">SELF TALK 05</span>
+      <div class="rule"></div>
+      <p class="label">NO. 05</p>
       <p class="head">나는 무엇을 할 때<br>온전해지나</p>
       <p class="sub">좋아하는 것을 아는 데서 연기가 시작된다</p>
-      <div class="photo ph"></div>
+      <div class="photo" data-shot="사진: 정면 상반신 · 자연광"></div>
     </div>
   </section>
 
@@ -118,9 +119,10 @@
     <div class="t d r" id="r">
       <div class="safe"></div>
       <div class="series">Self Talk</div><div class="mark">ARTHEUS</div>
-      <span class="badge">SELF TALK 05</span>
+      <div class="rule"></div>
+      <p class="label">NO. 05</p>
       <p class="head">나는 무엇을 할 때<br>온전해지나</p>
-      <div class="photo ph"></div>
+      <div class="photo" data-shot="사진: 정면 상반신 · 자연광"></div>
       <p class="sub">좋아하는 것을 아는 데서 연기가 시작된다</p>
     </div>
   </section>
