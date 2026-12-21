@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14",
+  "date": "2026-12-21",
   "public": true,
   "gsc": false,
   "gsc_compare": false,
@@ -16,30 +16,27 @@
       "title": "연극학과는 왜 인간을 공부하는 학과인가 (2026)",
       "url": "https://www.c-art.co.kr/column/theater-studies-understanding-human-life/",
       "updated": "2026-11-27",
-      "age_days": 17,
+      "age_days": 24,
       "lint": 98,
       "performance": null,
       "missing_queries": [],
       "reasons": [
         "깨진 링크 404: https://en.wikipedia.org/wiki/Poetics_(Aristotle",
-        "깨진 링크 error: TimeoutError: https://theatre.dongguk.edu/page/822",
         "깨진 링크 403: https://namu.wiki/w/%EC%97%B0%EA%B7%B9%ED%95%99%EA%B3%BC"
       ],
-      "priority": 45
+      "priority": 30
     },
     {
       "slug": "acting-scene-objective-guide",
       "title": "연기 장면 목표 찾는 법: 인물이 원하는 걸 읽는 3가지 질문",
       "url": "https://www.c-art.co.kr/column/acting-scene-objective-guide/",
       "updated": "2026-11-27",
-      "age_days": 17,
+      "age_days": 24,
       "lint": 98,
       "performance": null,
       "missing_queries": [],
-      "reasons": [
-        "깨진 링크 406: https://www.penguinrandomhouse.com/books/166570/audition-by-michael-sh"
-      ],
-      "priority": 15
+      "reasons": [],
+      "priority": 0
     }
   ],
   "broken_links": [
@@ -52,24 +49,10 @@
       ]
     },
     {
-      "url": "https://theatre.dongguk.edu/page/822",
-      "status": "error: TimeoutError",
-      "columns": [
-        "theater-studies-understanding-human-life"
-      ]
-    },
-    {
       "url": "https://namu.wiki/w/%EC%97%B0%EA%B7%B9%ED%95%99%EA%B3%BC",
       "status": 403,
       "columns": [
         "theater-studies-understanding-human-life"
-      ]
-    },
-    {
-      "url": "https://www.penguinrandomhouse.com/books/166570/audition-by-michael-shurtleff/9780553272956",
-      "status": 406,
-      "columns": [
-        "acting-scene-objective-guide"
       ]
     }
   ],
